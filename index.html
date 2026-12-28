@@ -790,6 +790,35 @@ input[type="text"],input[type="password"],textarea,select{background:var(--surfa
 .subcard{background:var(--surface-2)}
 [data-theme="dark"] .progress-track{background:var(--surface-2)}
 
+/* mistake book + red/green/grey review cards */
+.mbh .hero{position:relative;padding-right:126px!important}
+.mring{position:absolute;top:14px;right:14px;width:106px;height:106px}
+.mring svg{width:100%;height:100%}.mring .rk,.mring .rf{fill:none;stroke-width:9}.mring .rk{stroke:rgba(36,27,43,.2)}.mring .rf{stroke:#241b2b;stroke-linecap:round}
+.mrt{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#241b2b;line-height:1.15}.mrt b{font-size:1rem}.mrt span{font-size:.62rem;font-weight:700}
+.mbh .progress-track{margin-top:12px;margin-right:-110px}.mbn{margin:10px -110px 0 0;font-size:.85rem;color:#241b2b}
+.rgb{border-radius:14px;padding:11px 14px;margin-top:10px;border:1.5px solid}
+.rgb .rl{font-size:.78rem;font-weight:800;margin-bottom:4px}.rgb .rt{font-size:1rem;line-height:1.5}
+.rgb ul{margin:0;padding-left:18px;font-size:.92rem;line-height:1.5}
+.rgb.r{background:#ffe3e3;border-color:#f0a3a3;color:#5e1717}.rgb.r .rl{color:#a8231b}
+.rgb.g{background:#dff5e1;border-color:#9bd3a4;color:#133d1b}.rgb.g .rl{color:#17632b}
+.rgb.n{background:#f0efec;border-color:#d4d1ca;color:#34332f}.rgb.n .rl{color:#55534d}
+.rgb del.dx{text-decoration:line-through;text-decoration-thickness:2px;color:#a8231b}
+.rgb ins.dy{text-decoration:underline;text-decoration-thickness:2px;font-weight:800;color:#17632b;background:none}
+[data-theme="dark"] .rgb.r{background:#4a2327;border-color:#8a4a4f;color:#ffd9d9}[data-theme="dark"] .rgb.r .rl,[data-theme="dark"] .rgb del.dx{color:#ffa6a0}
+[data-theme="dark"] .rgb.g{background:#1f4a2b;border-color:#3f7f52;color:#d4f5da}[data-theme="dark"] .rgb.g .rl,[data-theme="dark"] .rgb ins.dy{color:#9fe6b0}
+[data-theme="dark"] .rgb.n{background:#3a3550;border-color:#5a5478;color:#e8e3f6}[data-theme="dark"] .rgb.n .rl{color:#cfc7ea}
+.badge-bad{background:#ffe0dc;color:#a8231b}[data-theme="dark"] .badge-bad{background:#5a2b2e;color:#ffb3ad}
+.mitem .mi-q{margin:10px 0 0;font-weight:700}
+.rbtn{width:36px;height:36px;border-radius:50%;border:1.5px solid var(--border);background:var(--surface);color:var(--text);display:inline-grid;place-items:center;font-size:.9rem;padding:0;cursor:pointer}.rbtn .ei{width:16px;height:16px;display:inline-flex}.rbtn .ei svg{width:100%;height:100%}
+.mbw .ei,.mgrid .ei{width:18px;height:18px;display:inline-flex;vertical-align:-3px;margin-right:4px}.mbw .ei svg,.mgrid .ei svg{width:100%;height:100%}
+/* compact red/green/grey cards */
+.rgb{border-radius:10px;padding:6px 10px;margin-top:5px;border-width:1px}
+.rgb .rl{font-size:.64rem;letter-spacing:.05em;text-transform:uppercase;margin-bottom:1px;opacity:.9}
+.rgb .rt{font-size:.9rem;line-height:1.4}
+.rgb ul{padding-left:15px;font-size:.82rem;line-height:1.4}.rgb li{margin:0}
+.mitem .mi-q{margin:6px 0 0;font-size:.92rem}
+.rbtn{width:30px;height:30px}
+
   </style>
 </head>
 <body>
@@ -1789,7 +1818,7 @@ function question(q,id,onAns,opt){
   U.a=U.a||{};opt=opt||(q._k?{k:q._k,src:q._s}:null);const r=U.a[id];
   const ownX=q.t==="x"&&opt&&opt.k&&!String(opt.k).includes(":");const text=q.t==="x"?(ownX?"Fix the mistake in this sentence from your own writing"+(opt.src?" ("+opt.src+")":"")+": ":"Fix this sentence: ")+q.s:q.t==="o"?"Put the words in order":q.t==="d"?"Listen, then type the sentence":q.t==="t"?"Translate into English: "+q.q:q.q;
   const key=q.t==="m"?q.o[q.a]:String(q.a).split("|")[0];
-  const fin=ok=>{track(q,ok,opt);onAns&&onAns(ok)};
+  const fin=ok=>{window.LASTV=ok?null:wrongOf(q,(U.a[id]||{}).val);track(q,ok,opt);window.LASTV=null;onAns&&onAns(ok)};
   const done=(ok,val)=>{U.a[id]={ok:false,val,pend:1};
     if(S.key&&S.autofb!==false&&(q.t==="t"||q.t==="x")){judgeAnswer(q,U.a[id],opt,fin,ok);return}
     U.a[id]={ok,val};fin(ok);render();if(!ok&&S.key&&S.autofb!==false&&q.t==="f")judgeAnswer(q,U.a[id],opt)};
@@ -1813,7 +1842,7 @@ function question(q,id,onAns,opt){
   const dcn=r&&r.dc&&!r.chk?`<div class="muted mt-8">🔍 Double-checked by the judge model.</div>`:"";
   const askai=r&&!r.ok&&!r.chk&&!r.fb&&(q.t==="t"||q.t==="x"||q.t==="f")&&S.key?btn("✨ Check my answer with AI",()=>judgeAnswer(q,r,opt),"btn-sm"):"";
   const fbx=r&&(r.chk?`<div class="muted mt-8">⏳ AI is checking your answer…</div>`:r.fb?`<div class="fb-box mt-8"><div class="fb-l">AI note</div><div style="white-space:pre-wrap">${esc(r.fb)}</div></div>`:r.msg?`<div class="muted mt-8">${esc(r.msg)}</div>${r.retry?`<div class="mt-8">${btn("↻ Check with AI again",r.retry,"btn-sm")}</div>`:""}`:"");
-  const res=!r?"":r.ok?`<div class="mt-8"><span class="badge badge-success">Correct</span> <span class="muted">${esc(r.fb?"":q.w||"")}</span></div>${fbx}${dcn}${dcb?`<div class="mt-8">${dcb}</div>`:""}`:`<div class="ans-box mt-8"><div class="ans-l">Correct answer</div><div><b>${esc(key)}</b></div>${!r.ok&&(r.fb||df)?`<div class="ans-l" style="margin-top:12px">What to fix in your answer</div>${df&&df.html?`<div class="dfl">${df.html}</div>`:""}<div style="white-space:pre-wrap">${esc([r.fb,df&&df.extra].filter(Boolean).join("\n"))}</div>`:""}</div>${r.chk||(!r.fb&&r.msg)?fbx:""}${q.w&&!r.fb?`<div class="muted mt-8">${esc(q.w)}</div>`:""}${dcn}${same||askai||dcb?`<div class="btn-row mt-8">${same}${askai}${dcb}</div>`:""}`;
+  const res=!r?"":r.ok?`<div class="mt-8"><span class="badge badge-success">Correct</span> <span class="muted">${esc(r.fb?"":q.w||"")}</span></div>${fbx}${dcn}${dcb?`<div class="mt-8">${dcb}</div>`:""}`:`<div class="mt-8">${rgb(wrongOf(q,r.val),rightOf(q),[r.fb,df&&df.extra,!r.fb&&q.w?q.w:""].filter(Boolean).join("\n"))}</div>${r.chk||(!r.fb&&r.msg)?fbx:""}${dcn}${same||askai||dcb?`<div class="btn-row mt-8">${same}${askai}${dcb}</div>`:""}`;
   const ctxH=q.c?`<details style="margin:8px 0 16px"${ownX?" open":""}><summary class="muted" style="cursor:pointer;padding:8px 0">📄 ${ownX?"Context: your full text":"Show the text this question is about"}</summary><div class="sentence-block mt-8" style="white-space:pre-wrap">${ctxFmt(q.c)}</div></details>`:"";
   return `<div class="sentence-block">${q._old?`<span class="badge">🔁 From earlier · ${esc(q._lbl||"")}</span> `:""}<h3>${esc(text)}</h3>${ownX&&!q.c?`<div class="muted" style="margin:-4px 0 8px;font-size:.82rem">The full text was not saved for this older item.</div>`:""}${ctxH}${body}${res}</div>`}
 
@@ -2375,6 +2404,14 @@ function setMode(m){
 function setPath(id){S.mode="ai";S.path=id;S.lastAI=id;S.fm=0;save();go("home")}
 
 /* ---- mistake book + spaced review (one store: S.mem) ---- */
+const rightOf=q=>q.t==="m"?q.o[q.a]:q.t==="f"?String(q.q).replace(/\s*\([^)]*\)\s*$/,"").replace(/_{3,}/,String(q.a).split("|")[0]):String(q.a).split("|")[0];
+const wrongOf=(q,v)=>v==null||v===""?"":q.t==="m"?(q.o||[])[v]||"":q.t==="f"?String(q.q).replace(/\s*\([^)]*\)\s*$/,"").replace(/_{3,}/,String(v)):String(v);
+/* red / green / grey cards: your mistake, correct answer, explanation */
+function rgb(wrong,right,why){
+  let rh=esc(wrong||""),gh=esc(right||"");
+  if(wrong){const sg=wdiff(wrong,right);rh=sg.map(s=>s.t==="eq"?esc(s.x[0]):s.x.length?`<del class="dx">${esc(s.x.join(" "))}</del>`:"").filter(Boolean).join(" ");gh=sg.map(s=>s.t==="eq"?esc(s.y[0]):s.y.length?`<ins class="dy">${esc(s.y.join(" "))}</ins>`:"").filter(Boolean).join(" ")}
+  const L=String(why||"").split("\n").map(x=>x.trim().replace(/^[•\-]\s*/,"")).filter(Boolean);
+  return (wrong?`<div class="rgb r"><div class="rl">✗ Your mistake</div><div class="rt">${rh}</div></div>`:"")+`<div class="rgb g"><div class="rl">✓ Correct answer</div><div class="rt">${gh}</div></div>`+(L.length?`<div class="rgb n"><div class="rl">ⓘ Explanation</div><ul>${L.map(l=>`<li>${esc(l)}</li>`).join("")}</ul></div>`:"")}
 function track(q,ok,opt){
   {S.dc=S.dc||{};const c=S.dc[today()]=S.dc[today()]||{a:0,c:0};c.a++;if(ok)c.c++}
   const own=opt&&opt.k;if(ok&&!own)return;
@@ -2383,7 +2420,7 @@ function track(q,ok,opt){
   if(m&&m.last===t)return;
   if(!m)m=S.mem[k]={q:snap(q),box:0,w:0,src:(opt&&opt.src)||SRCN[V]||"Practice",due:t,last:"",first:t,wd:t,fx:""};
   if(ok){m.box=Math.min(m.box+1,5);m.due=addDays(m.w>0&&m.box<2?1:IV[m.box]);if(m.w>0)m.fx=t}
-  else{m.box=0;m.w++;m.due=addDays(1);m.fx="";m.wd=t;S.wlog[t]=(S.wlog[t]||0)+1}
+  else{m.box=0;m.w++;m.due=addDays(1);m.fx="";m.wd=t;S.wlog[t]=(S.wlog[t]||0)+1;if(window.LASTV)m.lv=String(window.LASTV)}
   m.last=t;save()}
 function cleanFb(fb,vals,acc){const bag=norm(vals.join(" "));const keep=String(fb||"").split("\n").filter(l=>{if(!l.trim())return false;const qs=[...l.matchAll(/["“‘']([^"”’'\n]{3,60})["”’']/g)].map(m=>norm(m[1])).filter(Boolean);return qs.every(x=>bag.includes(x))});
   const t=keep.join("\n").trim();return t||(acc?"Good answer.":"Compare your answer with the correct answer above.")}
@@ -2647,8 +2684,7 @@ function review(){
   const k=L[i],m=S.mem[k];if(!m){U.i=i+1;return review()}
   const q=Object.assign({},m.q,{_k:k}),r=(U.a||{})["rv"+i];if(!q.c){const c=ctxFor(k)||recoverCtx(q);if(c)q.c=c}
   return hero(xin(()=>go(U.from==="exam"?"errbook":"home"))+"Review",`Question ${i+1} of ${L.length}`,"Answer from memory. The result decides when this question returns.")
-    +card(`<span class="badge">${esc(m.src||"")}</span>`+question(q,"rv"+i,ok=>{if(ok)U.ok=(U.ok||0)+1})+(r?`<div class="mt-8">${btn("Next →",()=>{U.i=i+1;render()},"btn-primary")}</div>`:""))
-    +`<p class="vc-skip" style="margin-top:14px"><a ${act(()=>{delete S.mem[k];save();vcToast("Removed from Mistake Book.");U.i=i+1;render()})}>Remove from Mistake Book</a></p>`}
+    +card(`<span class="badge">${esc(m.src||"")}</span>`+question(q,"rv"+i,ok=>{if(ok)U.ok=(U.ok||0)+1})+`<div class="btn-row mt-8" style="justify-content:space-between;flex-wrap:nowrap">${i>0?btn("‹ Prev",()=>{U.i=i-1;render();scrollTo(0,0)},"btn-sm"):"<span></span>"}${r?btn("Next →",()=>{U.i=i+1;render();scrollTo(0,0)},"btn-primary"):"<span></span>"}</div>`)}
 
 /* ---- Mistake Book ---- */
 const qShow=q=>q.t==="m"?q.q:q.t==="f"?q.q:q.t==="x"?q.s:q.t==="o"?"Order: "+String(q.a).split("|")[0]:q.t==="d"?"Dictation: "+q.a:q.t==="t"?q.q:q.q||"";
@@ -2666,9 +2702,11 @@ function errbook(){
   const list=days.map(d=>{const ks=groups[d],head=d.slice(0,7)!==mon?(mon=d.slice(0,7),`<h3 class="mt-14">${monLbl(mon)}</h3>`):"",allSel=ks.every(k=>U.sel[k]);
     return head+card(`<div class="btn-row" style="justify-content:space-between"><div class="btn-row"><b style="cursor:pointer" ${act(()=>{U.exp[d]=!isExp(d);render()})}>${isExp(d)?"▾":"▸"} 📅 ${dayLbl(d)}</b><span class="badge badge-warn">${ks.length} to fix</span></div><div class="btn-row">${btn("Review this day",()=>rv(ks.slice(0,30)),"btn-sm btn-primary")}${btn(allSel?"Unselect":"Select all",()=>{ks.forEach(k=>U.sel[k]=!allSel);render()},"btn-sm")}</div></div>`
       +(isExp(d)?ks.map(k=>{const m=S.mem[k],q=m.q,mod=findMod(k);
-        return `<div class="sentence-block mt-8"><div class="btn-row"><input type="checkbox" ${U.sel[k]?"checked":""} ${act(()=>{U.sel[k]=!U.sel[k];render()})}><span class="badge">${esc(m.src||"")}</span><span class="muted">wrong ${m.w}×</span><span style="flex:1"></span><button class="xmini" aria-label="Remove" ${act(()=>{uiConfirm("Remove this from your Mistake Book?",()=>{delete S.mem[k];delete U.sel[k];save();vcToast("Removed.");render()})})}>✕</button></div><p class="mt-8">${esc(qShow(q))}</p><div class="sentence-id">Answer: ${esc(qAns(q))}</div>${q.w?`<div class="muted">${esc(q.w)}</div>`:""}${mod&&mod.g?`<div class="mt-8">${btn(U.ex===k?"Hide grammar notes":"Grammar notes",()=>{U.ex=U.ex===k?null:k;render()},"btn-sm")}</div>${U.ex===k?`<div class="sentence-block mt-8">${md(mod.g)}</div>`:""}`:""}</div>`}).join(""):""))}).join("");
-  return hero("Mistake Book",`${op.length} to fix`,`Answer a mistake correctly in a review and it leaves this list. ${fixed.length} fixed so far. You can review any mistake at any time; the dates below are just when you got them wrong.`)
-  +card(`${btn("Review all, oldest first ("+op.length+")",()=>rv(op.slice(0,30)),op.length?"btn-primary mbw":"mbw")}<div class="mgrid">${btn("10 oldest",()=>rv(op.slice(0,10)))}${btn("Due today ("+dq.length+")",()=>rv(dq.slice(0,15)))}</div>${sel.length?`<div class="mgrid">${btn("Review selected ("+sel.length+")",()=>rv(sel),"btn-primary")}${btn("Remove selected",()=>{uiConfirm("Remove "+sel.length+" selected from your Mistake Book?",()=>{sel.forEach(k=>delete S.mem[k]);U.sel={};save();render()})})}</div><div class="mlink">${btn("Clear selection",()=>{U.sel={};render()},"btn-sm")}</div>`:""}${(()=>{const sp=Object.keys(S.mem).filter(k=>isOpen(S.mem[k])&&S.mem[k].src==="Speaking");return sp.length?`<div class="mlink">${btn("Clear Speaking mistakes ("+sp.length+")",()=>{uiConfirm("Remove all "+sp.length+" Speaking items from your Mistake Book? Your call history keeps them.",()=>{sp.forEach(k=>delete S.mem[k]);save();render()})},"btn-sm")}</div>`:""})()}`)
+        const wr=q.t==="x"?q.s:m.lv||"",rt=q.t==="x"?q.a:rightOf(q),qt=q.t==="x"||q.t==="d"||q.t==="o"?"":`<p class="mi-q">${esc(qShow(q))}</p>`;
+        return `<div class="sentence-block mt-8 mitem"><div class="btn-row"><input type="checkbox" ${U.sel[k]?"checked":""} ${act(()=>{U.sel[k]=!U.sel[k];render()})}><span class="badge">${esc(m.src||"")}</span><span class="badge badge-bad">⚠️ Wrong ${m.w}×</span><span style="flex:1"></span><button class="rbtn" aria-label="Remove" ${act(()=>{uiConfirm("Remove this from your Mistake Book?",()=>{delete S.mem[k];delete U.sel[k];save();vcToast("Removed.");render()})})}>✕</button><button class="rbtn" aria-label="Review this one" ${act(()=>rv([k]))}>▶</button></div>${qt}${rgb(wr,rt,q.w||"")}${mod&&mod.g?`<div class="mt-8">${btn(U.ex===k?"Hide grammar notes":"Grammar notes",()=>{U.ex=U.ex===k?null:k;render()},"btn-sm")}</div>${U.ex===k?`<div class="sentence-block mt-8">${md(mod.g)}</div>`:""}`:""}</div>`}).join(""):""))}).join("");
+  const nf=fixed.length,tot=nf+op.length,pc=tot?Math.round(nf/tot*100):0,C=2*Math.PI*40,ring=`<div class="mring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" class="rk"/><circle cx="50" cy="50" r="40" class="rf" stroke-dasharray="${(C*pc/100).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 50 50)"/></svg><div class="mrt"><b>${nf} / ${tot}</b><span>Fixed (${pc}%)</span></div></div>`;
+  return `<div class="mbh">`+hero("Mistake Book",`${op.length} to fix`,`${nf} fixed so far · ${op.length} remaining`,ring+`<div class="progress-track thick"><div class="progress-fill" style="width:${pc}%"></div></div><p class="mbn">Fix a mistake in a review and it leaves this list. Dates show when you got it wrong.</p>`)+`</div>`
+  +card(`${btn("▶ Review all (oldest first · "+op.length+")",()=>rv(op.slice(0,30)),op.length?"btn-primary mbw":"mbw")}<div class="mgrid">${btn("🕐 10 oldest",()=>rv(op.slice(0,10)))}${btn("📅 Due today ("+dq.length+")",()=>rv(dq.slice(0,15)))}</div>${sel.length?`<div class="mgrid">${btn("Review selected ("+sel.length+")",()=>rv(sel),"btn-primary")}${btn("Remove selected",()=>{uiConfirm("Remove "+sel.length+" selected from your Mistake Book?",()=>{sel.forEach(k=>delete S.mem[k]);U.sel={};save();render()})})}</div><div class="mlink">${btn("Clear selection",()=>{U.sel={};render()},"btn-sm")}</div>`:""}`)
   +(op.length?list:card("<b>Nothing to fix right now 🎉</b><p class='muted'>New mistakes show up here as soon as you answer something wrong.</p>"))
   +(fixed.length?card(btn(U.fx?"Hide fixed ("+fixed.length+")":"Show fixed ("+fixed.length+")",()=>{U.fx=!U.fx;render()},"btn-sm")+(U.fx?fixed.slice(0,40).map(k=>`<div class="sentence-block mt-8">✅ ${esc(qShow(S.mem[k].q))}<div class="sentence-id">${esc(qAns(S.mem[k].q))}</div></div>`).join(""):"")):"")
   +card(`<h3>Trend: wrong answers per week</h3>`+["This week","1 week ago","2 weeks ago","3 weeks ago"].map((l,i)=>`<div class="btn-row" style="flex-wrap:nowrap;margin-bottom:6px"><span class="muted" style="width:110px">${l}</span><div class="bar2" style="flex:1"><i class="b2" style="width:${wk[i]/mx*100}%"></i></div><b style="width:28px;text-align:right">${wk[i]}</b></div>`).join("")+`<p class="muted">More practice can make the number rise at first. What matters is that it falls over the weeks.</p>`)}
@@ -3216,7 +3254,7 @@ async function spHelp(C){C.helpBusy=1;render();
     C.help=(Array.isArray(d.options)?d.options:[]).filter(x=>typeof x==="string").slice(0,3)}catch(e){C.help=[]}
   C.helpBusy=0;if(U.sp===C)render()}
 const spKey=t=>"sp"+hash(spNorm(t.o)+"|"+spNorm(t.c));
-const spSaveBtn=(t,lv)=>(lv?"":spSay(t))+(S.mem[spKey(t)]?`<div class="muted" style="margin-top:6px;font-size:.8rem">✓ In your Mistake Book · <a class="vc-link" ${act(()=>{delete S.mem[spKey(t)];save();render()})}>remove</a></div>`:`<div style="margin-top:6px"><a class="vc-link" ${act(()=>{track({t:"x",s:t.o,a:t.c,w:t.why},false,{k:spKey(t),src:"Speaking"});vcToast("Saved to Mistake Book.");render()})}>＋ Save to Mistake Book</a></div>`);
+const spSaveBtn=(t,lv)=>(lv?"":spSay(t))+(S.mem[spKey(t)]?`<div class="muted" style="margin-top:6px;font-size:.8rem">✓ In your Mistake Book</div>`:`<div style="margin-top:6px"><a class="vc-link" ${act(()=>{track({t:"x",s:t.o,a:t.c,w:t.why},false,{k:spKey(t),src:"Speaking"});vcToast("Saved to Mistake Book.");render()})}>＋ Save to Mistake Book</a></div>`);
 const spTgt=t=>(t.f&&spNorm(t.f)!==spNorm(t.c)?t.f:t.c);
 const spSay=t=>{const key=spKey(t),tg=spTgt(t),h=(U.say||{})[key],on=U.rec&&U.recK===key;
   let res="";if(h!==undefined){const hw=spNorm(h).split(" ").filter(Boolean),miss=spNorm(tg).split(" ").filter(w=>w&&!hw.includes(w));res=`<div class="muted" style="margin-top:6px;font-size:.82rem">Heard: “${esc(h)}” · ${miss.length?"missing: <b>"+esc(miss.join(", "))+"</b>":"<b>✓ all words matched</b>"}</div>`}
