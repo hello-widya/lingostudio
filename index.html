@@ -3457,7 +3457,7 @@ async function syncNow(manual){
 function syncSoon(ms){clearTimeout(SYTMR);SYTMR=setTimeout(()=>syncNow(),ms==null?1500:ms)}
 function syncCard(){const s=S.sy||{},on=!!s.on;
   if(!on)return card(`<h3>Sync</h3>${SYNC_URL?"":`<input type="text" id="syurl" placeholder="Server address" value="${esc(s.url||"")}" autocapitalize="off" spellcheck="false" style="margin-bottom:8px">`}<input type="password" id="sycode" placeholder="Sync code" autocomplete="off" autocapitalize="off" spellcheck="false"><div class="btn-row mt-8">${btn("Turn on",async()=>{const c=$("#sycode").value.trim(),u=SYNC_URL||($("#syurl")||{}).value;
-      if(c.length<12)return vcToast("Use a code of at least 12 characters.");if(!String(u||"").trim().startsWith("http"))return vcToast("Add the server address.");
+      if(c.length<12)return vcToast("Use a code of at least 12 characters.");if(!/^(https?:\/\/|\/)/.test(String(u||"").trim()))return vcToast("Add the server address.");
       S.sy={on:1,id:await sha(c),url:String(u||"").trim(),rev:0,first:1,items:{}};save();render();syncNow(1)},"btn-primary btn-sm")}${btn("Generate code",()=>{const a=new Uint8Array(18);crypto.getRandomValues(a);const c=Array.from(a).map(x=>"abcdefghjkmnpqrstuvwxyz23456789"[x%31]).join("");const i=$("#sycode");i.type="text";i.value=c;i.select()},"btn-sm")}</div>`);
   const st=SYBUSY?"Syncing…":s.err?"⚠️ "+s.err:s.at?"Synced "+new Date(s.at).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}):"Not synced yet";
   return card(`<h3>Sync</h3><p style="margin:6px 0 0">${esc(st)}</p><div class="btn-row mt-8">${btn("Sync now",()=>{syncNow(1);render()},"btn-primary btn-sm")}${btn("Turn off",()=>uiConfirm("Turn off sync on this device? Your data stays here.",()=>{S.sy={};save();render()}),"btn-sm")}</div>`)}
@@ -3658,4 +3658,4 @@ $("#mins").value=S.mins||15;
 document.documentElement.dataset.theme=S.theme;paintT();render();
 </script>
 </body>
-</html> 
+</html>
