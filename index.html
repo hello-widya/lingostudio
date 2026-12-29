@@ -3397,6 +3397,75 @@ function writingView(){
    ${U.wfb?fbHtml(U.wfb.data):""}${U.wnat?`<div class="fb-box mt-8"><div class="fb-l">More natural version</div><div style="white-space:pre-wrap">${esc(U.wnat.t)}</div>${U.wnat.n.map(n=>`<div class="muted mt-8">• ${esc(n)}</div>`).join("")}</div>`:""}`)}
 VIEWS.writing=writingView;
 
+/* ===== Sync between devices (Vercel + Upstash). Per-item, newest change wins ===== */
+const SYNC_URL=/^https?:$/.test(location.protocol)&&!/github\.io$/.test(location.hostname)&&location.hostname!=="localhost"?"/api/sync":"";
+const SYMAPS=["mem","cards","done","steps","scores","ps","log","wlog","dc","gen"],SYACC=["log","wlog","dc"],
+  SYEX=["key","sy","jc","jcv","thk","ipaw","lastAI","lastBackup","bkSnooze","diary","courses"].concat(SYMAPS);
+let SYBUSY=0,SYTMR=0;
+const syUrl=()=>String(SYNC_URL||(S.sy&&S.sy.url)||"").trim();
+const sid=(m,k)=>m+"_"+hash(String(k))+"_"+String(k).replace(/[^A-Za-z0-9]/g,"").slice(0,30);
+function syItems(){const o={};
+  SYMAPS.forEach(m=>{const mp=S[m]||{};Object.keys(mp).forEach(k=>{o[sid(m,k)]={m,k,v:mp[k]}})});
+  (S.diary||[]).forEach(e=>{if(e&&e.id!=null)o["diary_"+e.id]={m:"diary",v:e}});
+  (S.courses||[]).forEach(c=>{if(c&&c.id!=null)o["course_"+String(c.id).replace(/[^A-Za-z0-9_-]/g,"").slice(0,50)]={m:"courses",v:c}});
+  const cfg={};Object.keys(S).forEach(k=>{if(!SYEX.includes(k))cfg[k]=S[k]});
+  if(cfg.voice&&typeof cfg.voice==="object"){cfg.voice=Object.assign({},cfg.voice);delete cfg.voice.key}
+  o.cfg={m:"cfg",v:cfg};return o}
+const syMax=(a,b)=>a==null?b:b==null?a:typeof a==="number"&&typeof b==="number"?Math.max(a,b):(a&&b&&typeof a==="object"&&typeof b==="object")?Object.keys(Object.assign({},a,b)).reduce((r,k)=>(r[k]=syMax(a[k],b[k]),r),{}):b;
+function syPut(w){
+  if(w.m==="diary"||w.m==="courses"){const a=S[w.m]=S[w.m]||[],i=a.findIndex(e=>e&&e.id===w.v.id);if(i<0)a.push(w.v);else a[i]=w.v;if(w.m==="diary")a.sort((x,y)=>(y.id||0)-(x.id||0))}
+  else if(w.m==="cfg"){const vk=S.voice&&S.voice.key;Object.assign(S,w.v);if(vk&&S.voice)S.voice=Object.assign({},S.voice,{key:vk})}
+  else{const mp=S[w.m]=S[w.m]||{};mp[w.k]=SYACC.includes(w.m)?syMax(mp[w.k],w.v):w.v}}
+function syDel(w){
+  if(w.m==="diary"||w.m==="courses"){S[w.m]=(S[w.m]||[]).filter(e=>!(e&&e.id===w.v.id))}
+  else if(w.m!=="cfg"&&S[w.m])delete S[w.m][w.k]}
+const syH=w=>{const s=JSON.stringify(w);return hash(s)+"."+s.length};
+const sha=s=>crypto.subtle.digest("SHA-256",new TextEncoder().encode("english-studio-sync:"+s)).then(b=>Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,"0")).join(""));
+async function syPost(body){
+  const r=await fetch(syUrl(),{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify(body)});
+  const t=await r.text();let j;try{j=JSON.parse(t)}catch(e){throw new Error("Server replied with something unexpected ("+r.status+")")}
+  if(!r.ok)throw new Error(j&&j.error?j.error:"Server error "+r.status);return j}
+async function syncNow(manual){
+  if(!S.sy||!S.sy.on||SYBUSY)return;if(!syUrl()){S.sy.err="Add the server address first.";save();return render()}
+  SYBUSY=1;S.sy.err="";let changed=false;
+  try{
+    for(let round=0;round<40;round++){
+      const cur=syItems(),it=S.sy.items=S.sy.items||{},now=Date.now(),t=[],d=[],sent=[];let size=0;
+      if(!S.sy.first){
+        Object.keys(cur).forEach(id=>{const e=it[id],h=syH(cur[id]);if(!e||e.del||e.h!==h)sent.push([id,h])});
+        sent.sort((a,b)=>(it[a[0]]?1:0)-(it[b[0]]?1:0));
+        const take=[];for(const [id,h] of sent){const s=JSON.stringify(cur[id]).length;if(take.length>=100||(size+s>600000&&take.length))break;size+=s;take.push([id,h]);t.push({id,at:now,v:cur[id]})}
+        sent.length=0;take.forEach(x=>sent.push(x));
+        Object.keys(it).forEach(id=>{if(!cur[id]&&!it[id].del&&d.length<200)d.push({id,at:now})});
+      }
+      const res=await syPost({id:S.sy.id,rev:S.sy.rev||0,push:{t,d}});
+      sent.forEach(([id,h])=>{it[id]={h,at:now}});d.forEach(x=>{it[x.id]={del:1,at:now}});
+      const cur2=syItems();
+      (res.t||[]).forEach(o=>{const e=it[o.id];if(e&&e.at>=o.at&&!e.del)return;
+        if(!o.v||!o.v.m)return;syPut(o.v);it[o.id]={h:syH(o.v),at:o.at};changed=true});
+      (res.d||[]).forEach(o=>{const e=it[o.id];if(e&&e.at>=o.at)return;const w=cur2[o.id];if(w){syDel(w);changed=true}it[o.id]={del:1,at:o.at}});
+      S.sy.rev=res.rev;
+      if(!res.more&&S.sy.first){S.sy.first=0;save();continue}
+      save();
+      if(!res.more&&!sent.length&&!d.length&&!S.sy.first)break;
+    }
+    S.sy.at=Date.now();
+  }catch(e){S.sy.err=String(e.message||e).replace(/^TypeError: /,"").replace(/^Failed to fetch$/,"No connection.")}
+  SYBUSY=0;save();
+  const ae=document.activeElement;if(changed){document.documentElement.dataset.theme=S.theme;try{paintBrand()}catch(e){}}
+  if(V==="settings"||(changed&&!(ae&&/INPUT|TEXTAREA/.test(ae.tagName))))render()}
+function syncSoon(ms){clearTimeout(SYTMR);SYTMR=setTimeout(()=>syncNow(),ms==null?1500:ms)}
+function syncCard(){const s=S.sy||{},on=!!s.on;
+  if(!on)return card(`<h3>Sync</h3>${SYNC_URL?"":`<input type="text" id="syurl" placeholder="Server address" value="${esc(s.url||"")}" autocapitalize="off" spellcheck="false" style="margin-bottom:8px">`}<input type="password" id="sycode" placeholder="Sync code" autocomplete="off" autocapitalize="off" spellcheck="false"><div class="btn-row mt-8">${btn("Turn on",async()=>{const c=$("#sycode").value.trim(),u=SYNC_URL||($("#syurl")||{}).value;
+      if(c.length<12)return vcToast("Use a code of at least 12 characters.");if(!String(u||"").trim().startsWith("http"))return vcToast("Add the server address.");
+      S.sy={on:1,id:await sha(c),url:String(u||"").trim(),rev:0,first:1,items:{}};save();render();syncNow(1)},"btn-primary btn-sm")}${btn("Generate code",()=>{const a=new Uint8Array(18);crypto.getRandomValues(a);const c=Array.from(a).map(x=>"abcdefghjkmnpqrstuvwxyz23456789"[x%31]).join("");const i=$("#sycode");i.type="text";i.value=c;i.select()},"btn-sm")}</div>`);
+  const st=SYBUSY?"Syncing…":s.err?"⚠️ "+s.err:s.at?"Synced "+new Date(s.at).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}):"Not synced yet";
+  return card(`<h3>Sync</h3><p style="margin:6px 0 0">${esc(st)}</p><div class="btn-row mt-8">${btn("Sync now",()=>{syncNow(1);render()},"btn-primary btn-sm")}${btn("Turn off",()=>uiConfirm("Turn off sync on this device? Your data stays here.",()=>{S.sy={};save();render()}),"btn-sm")}</div>`)}
+setInterval(()=>{if(S.sy&&S.sy.on&&document.visibilityState==="visible"&&navigator.onLine!==false)syncNow()},45000);
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&S.sy&&S.sy.on)syncSoon(500)});
+window.addEventListener("online",()=>{if(S.sy&&S.sy.on)syncSoon(500)});
+setTimeout(()=>{if(S.sy&&S.sy.on)syncNow()},2500);
+
 /* ---- UI v3: dropdown, tabs, achievements, hub ---- */
 const DDS={};
 function ddInner(id){const o=DDS[id],cur=o.cur(),L=o.items();
@@ -3556,7 +3625,7 @@ VIEWS.settings=()=>{const t=U.st||"ai";
   let body="";
   if(t==="ai")body=card(`<h3>Your name</h3><input type="text" id="n0" maxlength="24" value="${esc(S.uname)}" placeholder="Leave empty for English Studio"><h3 class="mt-14">Gemini API key</h3><input type="password" id="k" value="${esc(S.key)}"><p class="muted" style="margin-top:6px">Stored only in this browser. Do not share it.</p><h3 class="mt-14">Model</h3>${modelSetting()}<h3 class="mt-14">Judge model (grading and corrections)</h3>${judgeSetting()}<p class="muted" style="margin-top:6px">Uses the model above unless you choose another one. A stronger model is more careful but has a smaller daily quota.</p><label class="mt-8" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="afb" ${S.autofb!==false?"checked":""}> <span>AI checks my typed answers (one request per answer)</span></label><div class="btn-row mt-8">${btn("Save",()=>saveAi(1),"btn-primary")}${btn("Test AI connection",()=>{saveAi();aiTest()},"btn-sm")}</div><div id="tst" class="tst"></div>`);
   else if(t==="voice")body=voiceCard()+card(`${btn("Save voice settings",()=>{readVoice();save();vcToast("Saved.")},"btn-primary")}`);
-  else body=installCard()+backupCard();
+  else body=syncCard()+installCard()+backupCard();
   return hero("Settings","Settings","")+tabs+body};
 /* draggable timer pill: long-press, then drag */
 (function(){const m=document.getElementById("mobileTimer");if(!m)return;let lp=null,drag=0,sx=0,sy=0,ox=0,oy=0,moved=0;
