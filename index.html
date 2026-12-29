@@ -689,6 +689,12 @@ html:not(.emo-ok) .bottom-nav i,html:not(.emo-ok) .sidebar i{visibility:hidden}
 .vc-r{display:flex;align-items:center;gap:6px}.vc-r .spd{margin:0}
 
 .vc-fl{background:none;border:0;padding:6px;margin:0;color:var(--muted);display:inline-flex;align-items:center;cursor:pointer;box-shadow:none}.vc-fl:active{opacity:.6}.vc-hrow .vc-r{align-items:center}
+
+.bpop{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:9998;pointer-events:none;display:flex;align-items:center;gap:8px;padding:6px 16px 6px 8px;background:var(--surface,#fff);color:var(--text,#222);border:2px solid var(--ink,#241c2c);border-radius:999px;box-shadow:0 3px 0 var(--ink,#241c2c);animation:bpopA 1.25s ease both}
+.bpop .bi{width:30px;height:30px;background:center/contain no-repeat}.bpop b{font-size:.95rem;white-space:nowrap}
+.bpop.big{padding:8px 20px 8px 10px;animation-duration:1.7s}.bpop.big .bi{width:42px;height:42px}.bpop.big b{font-size:1.05rem}
+@keyframes bpopA{0%{opacity:0;transform:translate(-50%,14px) scale(.7)}16%{opacity:1;transform:translate(-50%,0) scale(1.06)}26%{transform:translate(-50%,0) scale(1)}78%{opacity:1;transform:translate(-50%,0) scale(1)}100%{opacity:0;transform:translate(-50%,-10px) scale(1)}}
+@media (prefers-reduced-motion:reduce){.bpop{animation-name:bpopR}@keyframes bpopR{0%,100%{opacity:0}15%,80%{opacity:1}}}
 /* ===== Memphis Pop (ported from user-liked design, no glyph decorations) ===== */
 /* ===== Memphis Pop refresh: bold, colorful and playful ===== */
 :root{
@@ -1822,7 +1828,7 @@ function question(q,id,onAns,opt){
   U.a=U.a||{};opt=opt||(q._k?{k:q._k,src:q._s}:null);const r=U.a[id];
   const ownX=q.t==="x"&&opt&&opt.k&&!String(opt.k).includes(":");const text=q.t==="x"?(ownX?"Fix the mistake in this sentence from your own writing"+(opt.src?" ("+opt.src+")":"")+": ":"Fix this sentence: ")+q.s:q.t==="o"?"Put the words in order":q.t==="d"?"Listen, then type the sentence":q.t==="t"?"Translate into English: "+q.q:q.q;
   const key=q.t==="m"?q.o[q.a]:String(q.a).split("|")[0];
-  const fin=ok=>{window.LASTV=ok?null:wrongOf(q,(U.a[id]||{}).val);track(q,ok,opt);window.LASTV=null;onAns&&onAns(ok)};
+  const fin=ok=>{window.LASTV=ok?null:wrongOf(q,(U.a[id]||{}).val);track(q,ok,opt);window.LASTV=null;if(ok)bpop(["Correct!","Nice!","Spot on!","Great!"][Math.floor(Math.random()*4)]);onAns&&onAns(ok)};
   const done=(ok,val)=>{U.a[id]={ok:false,val,pend:1};
     if(!ok&&S.key&&S.autofb!==false&&(q.t==="t"||q.t==="x")){judgeAnswer(q,U.a[id],opt,fin,ok);return}
     U.a[id]={ok,val};fin(ok);render();if(!ok&&S.key&&S.autofb!==false&&q.t==="f")judgeAnswer(q,U.a[id],opt)};
@@ -2417,6 +2423,7 @@ function rgb(wrong,right,why,mode){mode=mode||"all";
   const L=String(why||"").split("\n").map(x=>x.trim().replace(/^[•\-]\s*/,"")).filter(Boolean);
   return (wrong&&mode==="all"?`<div class="rgb r"><div class="rl">✗ Your mistake</div><div class="rt">${rh}</div></div>`:"")+(mode==="n"?"":`<div class="rgb g"><div class="rl">✓ Correct answer</div><div class="rt">${gh}</div></div>`)+(L.length?`<div class="rgb n"><div class="rl">ⓘ Explanation</div><ul>${L.map(l=>`<li>${esc(l)}</li>`).join("")}</ul></div>`:"")}
 function track(q,ok,opt){
+  {const k0=(opt&&opt.k)||qKey(q);S.mst=S.mst||{};const e=S.mst[k0]=S.mst[k0]||{n:0,last:""};if(!ok)e.n=0;else if(e.last!==today()){e.n++;e.last=today()}}
   {S.dc=S.dc||{};const c=S.dc[today()]=S.dc[today()]||{a:0,c:0};c.a++;if(ok)c.c++}
   const own=opt&&opt.k;if(ok&&!own)return;
   const k=own||qKey(q),t=today();let m=S.mem[k];
@@ -2489,7 +2496,9 @@ function pruneFixed(){try{const lim=addDays(-30);let n=0;Object.keys(S.mem||{}).
 const refKeys=()=>Object.keys(S.mem).filter(k=>!isOpen(S.mem[k])&&S.mem[k].due<=today()&&S.mem[k].last!==today()).sort((a,b)=>S.mem[a].box-S.mem[b].box||(S.mem[a].due<S.mem[b].due?-1:1));
 const wdate=m=>m.wd||m.first||m.last||m.due||today();
 const openErr=()=>Object.keys(S.mem).filter(k=>isOpen(S.mem[k])).sort((a,b)=>wdate(S.mem[a])<wdate(S.mem[b])?-1:wdate(S.mem[a])>wdate(S.mem[b])?1:S.mem[a].box-S.mem[b].box);
-const masteredN=()=>Object.keys(S.mem).filter(k=>S.mem[k].box>=3).length;
+const mstDays=k=>((S.mst||{})[k]||{}).n||0;
+const isMast=k=>(S.mem[k]&&S.mem[k].box>=3)||mstDays(k)>=3,isTried=k=>(S.mem[k]&&S.mem[k].box>=1)||mstDays(k)>=1;
+const masteredN=()=>{const ks={};Object.keys(S.mem).forEach(k=>ks[k]=1);Object.keys(S.mst||{}).forEach(k=>ks[k]=1);let n=Object.keys(ks).filter(isMast).length;Object.values(S.cards||{}).forEach(c=>{if(c&&c.box>=4)n++});return n};
 const findMod=k=>EV.concat(...(S.courses||[]).map(c=>c.mods)).find(x=>k.startsWith(x.id+":"));
 async function aiCorrect(text,src){
   const d=await aiJudge("You correct English written by an Indonesian learner (A2-B1). Reply with a single JSON object only.",
@@ -2546,8 +2555,8 @@ function revItems(m){
 const mkItems=(m,s)=>m.steps[s]==="rev"?revItems(m):itemsOf(m,ST(m,s).it);
 const ST=(m,s)=>STEPDEF[m.steps[s]];
 function modStat(m){if(!m.ready)return{n:1,trained:0,mastered:0};const ks=[].concat(...["c","r","p","d","f","o","t"].map(k=>itemsOf(m,k).map(q=>q._k)));
-  const n=ks.length,mem=ks.map(k=>S.mem[k]).filter(Boolean);
-  return{n,trained:mem.filter(x=>x.box>=1).length,mastered:mem.filter(x=>x.box>=3).length}}
+  const n=ks.length;
+  return{n,trained:ks.filter(isTried).length,mastered:ks.filter(isMast).length}}
 function buildPlan(mins){
   const M=MODS(),tasks=[];let left=mins;
   const keys=dueKeys(Math.min(15,Math.max(0,Math.round(mins*.5))));
@@ -2560,6 +2569,7 @@ function startPlan(tasks){if(!tasks.length)return;if(!tick){left=(S.mins||15)*60
 function openFrom(mi,s){const m=MODS()[mi],plan=[];for(let j=s+1;j<m.steps.length;j++)if(!sd(m,j))plan.push({t:"step",m:mi,s:j});runTask({t:"step",m:mi,s},plan,"jalur")}
 function advance(){const plan=U.plan||[],from=U.from,t=plan.shift();if(t)runTask(t,plan,from);else go(from==="jalur"?"jalur":from==="exam"?"errbook":"home")}
 function finishStep(sc){const m=MODS()[U.m],T=ST(m,U.s);if(S.drafts)delete S.drafts[m.id+":"+m.steps[U.s]];(S.ps[m.id]=S.ps[m.id]||{})[U.s]={s:Math.round(sc*100),d:today()};addLog(T.min);
+  {const all=stepsDone(U.m)>=m.steps.length;bpop(all?"Module done!":"Step done!",1)}
   if(m.steps[U.s]==="phr")m.phr.forEach(p=>addCard(p[0],p[1],p[2]));
   if(m.steps[U.s]==="read"&&m.rd)(m.rd.words||[]).forEach(w=>addCard(w[0],w[1],w[2]));save();advance()}
 const weekMin=()=>{let s=0,d=0;for(let i=0;i<7;i++){const v=S.log[addDays(-i)]||0;s+=v;if(v)d++}return[s,d]};
@@ -3036,7 +3046,7 @@ async function vcDetails(keys){const ks=keys.filter(k=>S.cards[k]&&vcNeed(S.card
 const vcState=k=>{const c=S.cards[k];if(!U.vs||U.vs.k!==k){if(!c.dir){const m=S.vdir||"mix";c.dir=m==="mix"?(Math.random()<.5?"e":"i"):m;c.dd=today();save()}U.vs={k,dir:c.dir,ph:"f"}}return U.vs};
 const vcToast=m=>{const o=document.querySelector(".vcToast");if(o)o.remove();const t=document.createElement("div");t.className="vcToast";t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.classList.add("on"),20);setTimeout(()=>{t.classList.remove("on");setTimeout(()=>t.remove(),400)},2600)};
 /* reveal: the rating is saved right now, so leaving the page cannot be used to peek and retry */
-function vcReveal(k,c,st,res,o){st.res=res;st.r=res==="ok"?1:0;st.ph="b";st.pb=c.box;st.days=vcRate(k,c,res==="ok"?1:(res==="form"||res==="sense"||res==="syn")?-1:0);if(o&&o.rated)o.rated(res);vcDetails([k]);render()}
+function vcReveal(k,c,st,res,o){st.res=res;st.r=res==="ok"?1:0;st.ph="b";st.pb=c.box;st.days=vcRate(k,c,res==="ok"?1:(res==="form"||res==="sense"||res==="syn")?-1:0);if(o&&o.rated)o.rated(res);vcDetails([k]);if(res==="ok")bpop("Got it!");render()}
 async function vcAI(k,c,dir,val,lv,prev,expl){
   const pos=(c.d&&c.d.pos)?" ("+c.d.pos+")":"",cx=(c.d&&c.d.ex?" Example sentence on the card: \""+c.d.ex+"\".":"")+(vcCtx(c,c.d)?" Card context: "+vcCtx(c,c.d)+".":""),p=cx+(dir==="e"?'Indonesian meaning: "'+c.id+'". The card\'s English answer: "'+k+'"'+pos+'. The learner typed in English: "'+val+'". Grade it: "exact" = correct, correctly spelled, in the same form as the card answer. A regular inflection of the card answer itself (-s, -ed, -ing, plural) IS "exact" (for example "reach out" for the card "reached out"). An irregular form (ran for run) or any inflected form of a SYNONYM (admitted for concede, via admit) is NOT exact; "synonym" = a different English word or phrase that is a fully valid, natural answer for this Indonesian meaning in this sense and context (e.g. it is a normal synonym); "less_fit" = a real word with the same basic sense, but clearly worse in this card\'s context, register or usage (e.g. too formal, different nuance, different grammar pattern); "form" = the sense is right but the word class or grammatical form differs (for example a noun phrase where an adverb is needed); "sense" = a real English word for the Indonesian word in general, but NOT the one that fits this card\'s sense or context; "wrong" = other.'+(prev?" A previous examiner said \""+prev+"\". Do not trust it: run the substitution test yourself in the example sentence and decide independently.":""):'English word or phrase: "'+k+'"'+pos+'. Card meaning: "'+c.id+'". The learner typed in Indonesian: "'+val+'". Grade it: "exact" = it expresses the card meaning (or a true synonym of the card meaning); "synonym" = (not used here); "form" = close but a different word class; "sense" = it is another real meaning of the English word that is NOT the card meaning (be strict: e.g. if the card meaning is molor, then terpeleset is "sense"); "wrong" = other.');
   const r=await aiJudge("You are a fair but exact vocabulary checker. Reply with one JSON object only.",p+' Return {"result":"exact" or "synonym" or "less_fit" or "form" or "sense" or "wrong","note":"for every result except exact and synonym: 1-2 short casual Indonesian sentences (max 30 words) that explain WHY the typed answer is not the card\'s best answer: name the typed word and the card word and state the concrete difference (meaning, nuance, formality, usage or grammar). Never just say it is a synonym or that it differs. Empty only for exact or synonym"}.',1200,lv);
@@ -3412,7 +3422,7 @@ VIEWS.writing=writingView;
 
 /* ===== Sync between devices (Vercel + Upstash). Per-item, newest change wins ===== */
 const SYNC_URL=/^https?:$/.test(location.protocol)&&!/github\.io$/.test(location.hostname)&&location.hostname!=="localhost"?"/api/sync":"";
-const SYMAPS=["mem","cards","done","steps","scores","ps","log","wlog","dc","gen"],SYACC=["log","wlog","dc"],
+const SYMAPS=["mem","cards","done","steps","scores","ps","log","wlog","dc","gen","mst"],SYACC=["log","wlog","dc"],
   SYEX=["key","sy","jc","jcv","thk","ipaw","lastAI","lastBackup","bkSnooze","diary","courses"].concat(SYMAPS);
 let SYBUSY=0,SYTMR=0;
 const syUrl=()=>String(SYNC_URL||(S.sy&&S.sy.url)||"").trim();
@@ -3499,7 +3509,7 @@ const modelSetting=()=>dd("s",{ph:"Choose a model",cur:()=>S.model,items:modelLi
 const bestStreak=()=>{let b=0,c=0;for(let i=200;i>=0;i--){if((S.log[addDays(-i)]||0)>0){c++;b=Math.max(b,c)}else c=0}return b};
 const curStreak=()=>{let c=0,i=(S.log[today()]||0)>0?0:1;for(;i<400;i++){if((S.log[addDays(-i)]||0)>0)c++;else break}return c};
 const totalMin=()=>Object.values(S.log).reduce((a,b)=>a+(+b||0),0);
-const fixedN=()=>Object.values(S.mem||{}).filter(m=>m.fx).length;
+const fixedN=()=>Object.values(S.mem||{}).filter(m=>m.fx&&m.src!=="Vocab").length;
 const doneMods=()=>{try{return MODS().filter((m,i)=>stepsDone(i)===m.steps.length).length}catch(e){return 0}};
 function achList(){const bs=bestStreak(),tm=totalMin(),fx=fixedN(),dm=doneMods(),pp=pathPct(),cr=(S.courses||[]).length,dr=(S.diary||[]).length,cd=Array.isArray(S.cards)?S.cards.length:Object.keys(S.cards||{}).length;
   const A=(ic,t,d,cur,goal,tone)=>({ic,t,d,cur,goal,tone});
@@ -3540,7 +3550,7 @@ function uiPost(){if(!STUDY.includes(V))pauseT();else autoT();const m={home:"hom
 const allTopics=()=>TOPICS.concat(S.mytopics||[]);
 const topicDD=(k,ph)=>dd("tp_"+k,{ph:"Choose a topic…",cur:()=>U[k]||"",items:allTopics,addPh:"Type your own topic…",rm:m=>{S.mytopics=(S.mytopics||[]).filter(x=>x!==m)},canRm:m=>(S.mytopics||[]).includes(m),add:n=>{S.mytopics=S.mytopics||[];if(!allTopics().includes(n))S.mytopics.push(n)},pick:m=>{U[k]=m}})+(ph===false?"":`<p class="muted" style="margin-top:6px">${ph?esc(ph)+" · ":""}Pick one, or type your own at the bottom of the list. Your topics are saved here.</p>`);
 /* today tiles */
-function todayTiles(){const t=today(),mins=S.log[t]||0,goal=S.mins||15,dc=(S.dc||{})[t]||{a:0,c:0},fx=Object.values(S.mem||{}).filter(m=>m.fx===t).length,wr=(S.wlog||{})[t]||0,p=Math.min(100,Math.round(mins/goal*100)),left=Math.max(0,goal-mins);
+function todayTiles(){const t=today(),mins=S.log[t]||0,goal=S.mins||15,dc=(S.dc||{})[t]||{a:0,c:0},fx=Object.values(S.mem||{}).filter(m=>m.fx===t&&m.src!=="Vocab").length,wr=(S.diary||[]).filter(e=>e.date===t).reduce((n,e)=>n+(e.words||0),0),p=Math.min(100,Math.round(mins/goal*100)),left=Math.max(0,goal-mins);
   return `<div class="card pcard"><div class="eyebrow">Your daily check-in</div><h2 class="ptitle">Little steps, big progress${nm()?", "+esc(nm())+"!":"!"}</h2><p class="muted">A little English today goes a long way.</p><div class="subcard"><div class="eyebrow">Today's study time</div><div class="srow2"><div class="bignum">${mins}<small class="u"> / ${goal} min</small></div><b class="pct">${p}%</b></div><div class="progress-track thick"><div class="progress-fill" style="width:${p}%"></div></div><div class="muted mt-8">${left?left+" min left to reach your target":"Target reached 🎉"}</div></div></div><div class="grid-2">${hic("🔥",4,curStreak(),"day streak")}${hic("✅",3,dc.c+'<small class="u"> / '+dc.a+'</small>',"correct answers")}${hic("🛠️",2,fx,"mistakes fixed")}${hic("✍️",1,wr,"words written")}</div>`}
 
 /* clean old garbage mistakes (placeholder text from the first AI-correction format) */
@@ -3659,6 +3669,10 @@ function addLog(x){const t=today();S.logc=S.logc||Object.assign({},S.log);S.logc
 
 /* one-time cleanup: remove wrongly learned alternatives like "tried to riding" */
 setTimeout(()=>{try{let n=0;const fix=o=>{if(o&&typeof o.a==="string"&&o.a.includes("|")){const p=o.a.split("|"),k=[p[0]].concat(p.slice(1).filter(x=>!BADTO.test(x)));if(k.length!==p.length){o.a=k.join("|");n++}}};Object.values(S.mem||{}).forEach(m=>fix(m.q));if(S.jcv!==3){S.jc={};S.jcv=3;n++}if(n)save()}catch(e){}},0);
+
+/* small bird pop-up for good moments */
+function bpop(txt,big){try{const o=document.querySelector(".bpop");if(o)o.remove();const ic=document.querySelector(".brand-icon"),bg=ic?getComputedStyle(ic).backgroundImage:"none";const d=document.createElement("div");d.className="bpop"+(big?" big":"");d.setAttribute("role","status");d.innerHTML='<i class="bi"></i><b></b>';d.lastChild.textContent=txt;d.firstChild.style.backgroundImage=bg;document.body.appendChild(d);setTimeout(()=>d.remove(),big?1700:1250)}catch(e){}}
+(function(){let pm;setInterval(()=>{try{if(typeof tick==="undefined"||!tick)return;const t=today(),m=S.log[t]||0,g=S.mins||15;if(pm!==undefined&&m>pm){if(m>=g&&S.gpop!==t){S.gpop=t;bpop("Daily goal reached!",1)}else if(S.spop!==t&&curStreak()>=2){S.spop=t;bpop(curStreak()+"-day streak!",1)}}pm=m}catch(e){}},2000)})();
 
 /* ---- timer bebas ---- */
 let left=(S.mins||15)*60,tick=null;
