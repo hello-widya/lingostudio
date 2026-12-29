@@ -1822,7 +1822,7 @@ function question(q,id,onAns,opt){
   const key=q.t==="m"?q.o[q.a]:String(q.a).split("|")[0];
   const fin=ok=>{window.LASTV=ok?null:wrongOf(q,(U.a[id]||{}).val);track(q,ok,opt);window.LASTV=null;onAns&&onAns(ok)};
   const done=(ok,val)=>{U.a[id]={ok:false,val,pend:1};
-    if(S.key&&S.autofb!==false&&(q.t==="t"||q.t==="x")){judgeAnswer(q,U.a[id],opt,fin,ok);return}
+    if(!ok&&S.key&&S.autofb!==false&&(q.t==="t"||q.t==="x")){judgeAnswer(q,U.a[id],opt,fin,ok);return}
     U.a[id]={ok,val};fin(ok);render();if(!ok&&S.key&&S.autofb!==false&&q.t==="f")judgeAnswer(q,U.a[id],opt)};
   let body;
   if(q.t==="m"){const ord=(U.ord=U.ord||{})[id]||(U.ord[id]=shuffle(q.o.map((o,i)=>i)));body=ord.map(j=>`<button class="quiz-opt ${r?(j===q.a?"correct":j===r.val?"wrong":""):""}" ${r?"":act(()=>done(j===q.a,j))}>${esc(q.o[j])}</button>`).join("")}
@@ -1840,11 +1840,11 @@ function question(q,id,onAns,opt){
     body=(q.t==="d"?`<div class="btn-row mb-12">${window.speechSynthesis?spk(q.a)+spdBtn():`<span class="muted">Speech is unavailable. Copy the sentence: ${esc(q.a)}</span>`}</div>`:"")+(words?`<p class="muted">${words.map(esc).join(" / ")}</p>`:"")+(q.t!=="f"?`<textarea id="in_${id}" rows="${Math.max(2,Math.min(6,Math.ceil(String(q.a).split("|")[0].length/30)+(q.t==="x"?1:0)))}" autocomplete="off" autocapitalize="off" spellcheck="false" ${r?"disabled":`onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();ACT[${ACT.push(check)-1}]()}"`} placeholder="Your answer">${esc(r?r.val:"")}</textarea>`:`<input type="text" id="in_${id}" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(r?r.val:"")}" ${r?"disabled":`onkeydown="if(event.key==='Enter')ACT[${ACT.push(check)-1}]()"`} placeholder="Your answer">`)+(r?"":`<div class="mt-8">${btn("Check",check,"btn-sm")}</div>`)}
   const df=(r&&!r.ok&&(q.t==="t"||q.t==="x"||q.t==="d"))?diffBlock(r.val,key,r.fb):null;
   const same=r&&!r.ok&&!r.chk&&!r.pend&&!S.key&&(q.t==="t"||q.t==="x")?btn("I meant the same",()=>{r.ok=true;learnVar(q,opt,r.val);redeem(q,opt);render()},"btn-sm"):"";
-  const dcb=r&&!r.chk&&S.key&&(((q.t==="t"||q.t==="x"||q.t==="f")&&(r.fb||(q.t==="f"&&!r.ok)))||((q.t==="d"||q.t==="o")&&!r.ok))?btn("🔍 Double-check",()=>judgeAnswer(q,r,opt,null,0,1),"btn-sm"):"";
+  const dcb=r&&!r.chk&&!r.dc&&S.key&&(((q.t==="t"||q.t==="x"||q.t==="f")&&(r.fb||(q.t==="f"&&!r.ok)))||((q.t==="d"||q.t==="o")&&!r.ok))?btn("🔍 Double-check",()=>judgeAnswer(q,r,opt,null,0,1),"btn-sm"):"";
   const dcn=r&&r.dc&&!r.chk?`<div class="muted mt-8">🔍 Double-checked by the judge model.</div>`:"";
   const askai=r&&!r.ok&&!r.chk&&!r.fb&&(q.t==="t"||q.t==="x"||q.t==="f")&&S.key?btn("✨ Check my answer with AI",()=>judgeAnswer(q,r,opt),"btn-sm"):"";
   const fbx=r&&(r.chk?`<div class="muted mt-8">⏳ AI is checking your answer…</div>`:r.fb?`<div class="fb-box mt-8"><div class="fb-l">AI note</div><div style="white-space:pre-wrap">${esc(r.fb)}</div></div>`:r.msg?`<div class="muted mt-8">${esc(r.msg)}</div>${r.retry?`<div class="mt-8">${btn("↻ Check with AI again",r.retry,"btn-sm")}</div>`:""}`:"");
-  const res=!r?"":r.ok?`<div class="mt-8"><span class="badge badge-success">Correct</span> <span class="muted">${esc(r.fb?"":q.w||"")}</span></div>${fbx}${dcn}${dcb?`<div class="mt-8">${dcb}</div>`:""}`:`<div class="mt-8">${rgb(wrongOf(q,r.val),rightOf(q),[r.fb,df&&df.extra,!r.fb&&q.w?q.w:""].filter(Boolean).join("\n"))}</div>${r.chk||(!r.fb&&r.msg)?fbx:""}${dcn}${same||askai||dcb?`<div class="btn-row mt-8">${same}${askai}${dcb}</div>`:""}`;
+  const res=!r?"":r.ok?`<div class="mt-8"><span class="badge badge-success">Correct</span> <span class="muted">${esc(r.fb?"":q.w||"")}</span></div>${fbx}${dcn}${dcb?`<div class="mt-8">${dcb}</div>`:""}`:`<div class="mt-8">${rgb(q.t==="m"?"":wrongOf(q,r.val),rightOf(q),[r.fb,df&&df.extra,!r.fb&&q.w?q.w:""].filter(Boolean).join("\n"),q.t==="m"?"n":"gn")}</div>${r.chk||(!r.fb&&r.msg)?fbx:""}${dcn}${same||askai||dcb?`<div class="btn-row mt-8">${same}${askai}${dcb}</div>`:""}`;
   const ctxH=q.c?`<details style="margin:8px 0 16px"${ownX?" open":""}><summary class="muted" style="cursor:pointer;padding:8px 0">📄 ${ownX?"Context: your full text":"Show the text this question is about"}</summary><div class="sentence-block mt-8" style="white-space:pre-wrap">${ctxFmt(q.c)}</div></details>`:"";
   return `<div class="sentence-block">${q._old?`<span class="badge">🔁 From earlier · ${esc(q._lbl||"")}</span> `:""}<h3>${esc(text)}</h3>${ownX&&!q.c?`<div class="muted" style="margin:-4px 0 8px;font-size:.82rem">The full text was not saved for this older item.</div>`:""}${ctxH}${body}${res}</div>`}
 
@@ -2409,11 +2409,11 @@ function setPath(id){S.mode="ai";S.path=id;S.lastAI=id;S.fm=0;save();go("home")}
 const rightOf=q=>q.t==="m"?q.o[q.a]:q.t==="f"?String(q.q).replace(/\s*\([^)]*\)\s*$/,"").replace(/_{3,}/,String(q.a).split("|")[0]):String(q.a).split("|")[0];
 const wrongOf=(q,v)=>v==null||v===""?"":q.t==="m"?(q.o||[])[v]||"":q.t==="f"?String(q.q).replace(/\s*\([^)]*\)\s*$/,"").replace(/_{3,}/,String(v)):String(v);
 /* red / green / grey cards: your mistake, correct answer, explanation */
-function rgb(wrong,right,why){
+function rgb(wrong,right,why,mode){mode=mode||"all";
   let rh=esc(wrong||""),gh=esc(right||"");
   if(wrong){const sg=wdiff(wrong,right);rh=sg.map(s=>s.t==="eq"?esc(s.x[0]):s.x.length?`<del class="dx">${esc(s.x.join(" "))}</del>`:"").filter(Boolean).join(" ");gh=sg.map(s=>s.t==="eq"?esc(s.y[0]):s.y.length?`<ins class="dy">${esc(s.y.join(" "))}</ins>`:"").filter(Boolean).join(" ")}
   const L=String(why||"").split("\n").map(x=>x.trim().replace(/^[•\-]\s*/,"")).filter(Boolean);
-  return (wrong?`<div class="rgb r"><div class="rl">✗ Your mistake</div><div class="rt">${rh}</div></div>`:"")+`<div class="rgb g"><div class="rl">✓ Correct answer</div><div class="rt">${gh}</div></div>`+(L.length?`<div class="rgb n"><div class="rl">ⓘ Explanation</div><ul>${L.map(l=>`<li>${esc(l)}</li>`).join("")}</ul></div>`:"")}
+  return (wrong&&mode==="all"?`<div class="rgb r"><div class="rl">✗ Your mistake</div><div class="rt">${rh}</div></div>`:"")+(mode==="n"?"":`<div class="rgb g"><div class="rl">✓ Correct answer</div><div class="rt">${gh}</div></div>`)+(L.length?`<div class="rgb n"><div class="rl">ⓘ Explanation</div><ul>${L.map(l=>`<li>${esc(l)}</li>`).join("")}</ul></div>`:"")}
 function track(q,ok,opt){
   {S.dc=S.dc||{};const c=S.dc[today()]=S.dc[today()]||{a:0,c:0};c.a++;if(ok)c.c++}
   const own=opt&&opt.k;if(ok&&!own)return;
@@ -2425,7 +2425,7 @@ function track(q,ok,opt){
   else{m.box=0;m.w++;m.due=addDays(1);m.fx="";m.wd=t;S.wlog[t]=(S.wlog[t]||0)+1;if(window.LASTV)m.lv=String(window.LASTV)}
   m.last=t;save()}
 function cleanFb(fb,vals,acc){const bag=norm(vals.join(" "));const keep=String(fb||"").split("\n").filter(l=>{if(!l.trim())return false;const qs=[...l.matchAll(/["“‘']([^"”’'\n]{3,60})["”’']/g)].map(m=>norm(m[1])).filter(Boolean);return qs.every(x=>bag.includes(x))});
-  const t=keep.join("\n").trim();return t||(acc?"Good answer.":"Compare your answer with the correct answer above.")}
+  const t=keep.join("\n").trim();return t||(acc?"Good answer.":"")}
 const BADTO=/\b(tried|try|trying|tries|want|wants|wanted|need|needs|needed|decide|decided|hope|hoped|plan|planned|learn|learned|would like|going)\s+to\s+\w+ing\b/i;
 /* second, independent examiner: proofreads the learner's sentence on its own and can only veto */
 const TRIVIAL=/capital|capitali[sz]|uppercase|lowercase|huruf (besar|kapital|kecil)|digit|spelled[- ]out|angka|numeral/i;
@@ -2471,11 +2471,11 @@ async function judgeAnswer(q,r,opt,fin,lok,force){
   try{const d=await judgeCore(q,r.val,force?"high":"low",force);
     const cur=String(q.a).split("|")[0],best=cur;
     r.best=(d&&d.accepted!==true)?cur:"";r.fb=cleanFb(String((d&&d.feedback)||""),(d&&d.accepted===true)?[r.val]:[r.val,best,q.s||""],!!(d&&d.accepted===true));
-    let acc=!!(d&&d.accepted===true);if(q.t==="x"&&q.s&&norm(r.val)===norm(q.s))acc=false;{const bm=r.val.match(BADTO);if(bm){acc=false;if(!r.fb||(d&&d.accepted===true))r.fb="✗ \""+bm[0]+"\" → ✓ to + kata kerja dasar : setelah 'to' pakai kata kerja bentuk dasar (to ride), bukan -ing."}}
+    let acc=!!(d&&d.accepted===true);if(String(q.a).split("|").some(k=>loose(k)===loose(r.val)))acc=true;if(q.t==="x"&&q.s&&norm(r.val)===norm(q.s))acc=false;{const bm=r.val.match(BADTO);if(bm){acc=false;if(!r.fb||(d&&d.accepted===true))r.fb="✗ \""+bm[0]+"\" → ✓ to + kata kerja dasar : setelah 'to' pakai kata kerja bentuk dasar (to ride), bukan -ing."}}
     const lrn=acc&&d&&d.v===1;
     if(force){r.dc=1;if(acc&&!was){r.ok=true;if(lrn)learnVar(q,opt,r.val);redeem(q,opt)}else if(!acc&&was){r.ok=false;track(q,false,opt)}else r.ok=!!was}
     else if(fin){r.ok=acc;if(lrn)learnVar(q,opt,r.val);fin(acc)}else if(acc){r.ok=true;if(lrn)learnVar(q,opt,r.val);redeem(q,opt)}
-    if(!r.fb)r.msg=d&&d.accepted?"AI accepted your answer.":"AI could not explain this one."}
+    if(!r.fb&&!d)r.msg="AI could not explain this one."}
   catch(e){r.msg="AI check failed: "+e.message;r.retry=()=>{r.retry=null;r.chk=0;judgeAnswer(q,r,opt,fin?(ok=>{if(ok!==!!lok)fin(ok)}):null,lok,force)};if(fin&&!force){r.ok=!!lok;fin(!!lok)}}
   r.chk=0;if(U===mine)render()}
 function learnVar(q,opt,v){v=String(v||"").trim();if(!v||BADTO.test(v))return;const add=o=>{if(o&&o.a!==undefined&&!String(o.a).split("|").some(k=>norm(k)===norm(v)))o.a=String(o.a)+"|"+v};add(q);const m=S.mem[(opt&&opt.k)||qKey(q)];if(m)add(m.q);save()}
