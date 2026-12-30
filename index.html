@@ -705,6 +705,8 @@ html:not(.emo-ok) .bottom-nav i,html:not(.emo-ok) .sidebar i{visibility:hidden}
 #studioBar.fin{background:var(--primary,#6842dc);color:#fff}
 body.studio .bottom-nav{display:none!important}body.studio .main{padding-bottom:40px!important}
 body.studio .xin{display:none!important}body.studio #viewContainer>.hero:first-child,body.studio #viewContainer>.hero{margin-top:34px}
+
+#studioBar{gap:6px}.doori{flex:none;margin-right:6px;vertical-align:-3px}#studioBar .doori{margin-right:0}
 /* ===== Memphis Pop (ported from user-liked design, no glyph decorations) ===== */
 /* ===== Memphis Pop refresh: bold, colorful and playful ===== */
 :root{
@@ -2604,7 +2606,7 @@ function home(){
   const stats=`<div class="grid-4"><div class="card"><div class="stat-val">${wm}</div><div class="stat-lbl">minutes, last 7 days (est.)</div></div><div class="card"><div class="stat-val">${wd}/7</div><div class="stat-lbl">study days this week</div></div><div class="card"><div class="stat-val">${masteredN()}</div><div class="stat-lbl">items mastered (3 correct)</div></div><div class="card card-click" ${act(()=>go("errbook"))}><div class="stat-val">${openN}</div><div class="stat-lbl">open mistakes</div></div></div>`;
   const hd=pos?hero("Today · "+pathName(),"Continue: "+esc(M[pos.m].t),`Module ${pos.m+1} of ${M.length} · step ${pos.s+1}: ${ST(M[pos.m],pos.s).n}. Unfinished steps are saved, so tomorrow you pick up right here.`,`<div class="progress-track"><div class="progress-fill" style="width:${pathPct()}%"></div></div>`):hero("Today · "+pathName(),"Path complete 🎉","Best next steps: review your cards and mistakes, write freely in Writing & Diary, or create a new AI path.");
   return todayTiles()+pathBar()+hd
-  +card(`<h3>${tm>=mins?"Want more?":"Session plan"} <span class="badge">~ ${plan.reduce((a,t)=>a+t.min,0)} min</span></h3><p class="muted">Studied ${tm} min today · session length ${mins} min (change it in the Focus Timer).</p><div class="progress-track mb-12"><div class="progress-fill" style="width:${Math.min(100,tm/mins*100)}%"></div></div>`+(plan.length?plan.map(t=>t.t==="rev"?`<div class="plan-item"><span>🔁</span><b>Review ${t.keys.length} due items</b><span class="muted">~ ${t.min} min</span></div>`:`<div class="plan-item"><span>${ST(M[t.m],t.s).ic}</span><b>Module ${t.m+1} · ${ST(M[t.m],t.s).n}</b><span class="muted">~ ${t.min} min</span></div>`).join("")+`<div class="mt-8">${btn("▶ Start session",()=>startPlan(buildPlan(want)),"btn-primary")}</div><p class="muted mt-8">Stop any time. Steps you pass are saved.</p>`:`<p class="muted">Nothing is waiting. Try Writing & Diary or Live Speaking.</p>`))
+  +card(`<h3>${tm>=mins?"Want more?":"Session plan"} <span class="badge">~ ${plan.reduce((a,t)=>a+t.min,0)} min</span></h3><p class="muted">Studied ${tm} min today · session length ${mins} min (change it in the Focus Timer).</p><div class="progress-track mb-12"><div class="progress-fill" style="width:${Math.min(100,tm/mins*100)}%"></div></div>`+(plan.length?plan.map(t=>t.t==="rev"?`<div class="plan-item"><span>🔁</span><b>Review ${t.keys.length} due items</b><span class="muted">~ ${t.min} min</span></div>`:`<div class="plan-item"><span>${ST(M[t.m],t.s).ic}</span><b>Module ${t.m+1} · ${ST(M[t.m],t.s).n}</b><span class="muted">~ ${t.min} min</span></div>`).join("")+`<div class="mt-8">${btn(DOORI(0)+"Enter studio",()=>startPlan(buildPlan(want)),"btn-primary")}</div><p class="muted mt-8">Stop any time. Steps you pass are saved.</p>`:`<p class="muted">Nothing is waiting. Try Writing & Diary or Live Speaking.</p>`))
   +(S.uname||S.nameSkip?"":card(`<h3>What's your name?</h3><p class="muted">Your name becomes the app title, for example <b>Dina's Lab</b>.</p><input type="text" id="nm" maxlength="24" placeholder="Your name" onkeydown="if(event.key==='Enter')saveName(this.value)"><div class="btn-row mt-8">${btn("Save",()=>saveName($("#nm").value),"btn-primary btn-sm")}${btn("Later",()=>{S.nameSkip=1;save();render()},"btn-sm")}</div>`))
 }
 
@@ -3603,13 +3605,13 @@ function backupNudge(){const days=Object.keys(S.log||{}).filter(d=>S.log[d]>0).s
   return `<div class="nudge"><span>💾 ${S.lastBackup?"Last backup was "+ago+" days ago.":"You have not backed up yet."}</span><span>${btn("Back up",()=>{backupDownload();S.bkSnooze=today();save();render()},"btn-sm btn-primary")}<button class="nx" title="Not now" ${act(()=>{S.bkSnooze=today();save();render()})}>✕</button></span></div>`}
 /* ---- back navigation (in-app Back button + phone back gesture) ---- */
 const HIST=[];
-const hOpen=()=>{const b=document.getElementById("gback");if(b)b.style.display=((HIST.length&&V!=="home"&&!(V==="vocab"&&U.vgo)&&V!=="step"&&V!=="review")||(V==="home"&&HB&&HB.length))?"inline-flex":"none"};
+const hOpen=()=>{const b=document.getElementById("gback");if(b)b.textContent=V==="home"?"‹ Back to studio":"‹ Back";b.style.display=((HIST.length&&V!=="home"&&!(V==="vocab"&&U.vgo)&&V!=="step"&&V!=="review")||(V==="home"&&HB&&HB.length))?"inline-flex":"none"};
 /* DEPTH = our position in the browser history (stored in every state), so the app can walk back to the first entry and exit */
 let DEPTH=1,ARM=0,ARMT=0,EXITING=0;
 function hPush(){HIST.push({V,U,y:scrollY});if(HIST.length>30)HIST.shift();try{history.pushState({e:1,d:DEPTH+1},"");DEPTH++}catch(e){}}
 /* Home is a root: opening it by tapping Home forgets the screens before it, but the screen you left is kept so a small Back on Home can resume it */
 let HB=[];
-const hLeaveHome=()=>{if(V!=="home")HB=HIST.concat([{V,U,y:scrollY}]);HIST.length=0};
+const hLeaveHome=()=>{HB=(V==="step"||V==="review")?[{V,U,y:scrollY}]:[];HIST.length=0};
 go=(function(g){return function(v){if(v==="home")hLeaveHome();else{if(V==="home")HB=[];if(v!==V)hPush()}g(v);hOpen()}})(go);
 nav=(function(n){return function(v,u){if(v==="home")hLeaveHome();else{if(V==="home")HB=[];if(v!==V)hPush()}n(v,u);hOpen()}})(nav);
 function hResume(){const e=HB.pop();if(!e)return;HB=[];spStop();V=e.V;U=e.U;if(U.sp&&!U.sp.over){U.sp.phase="idle";U.sp.hands=false}stopVoice();render();scrollTo(0,e.y||0);hOpen()}
@@ -3699,9 +3701,12 @@ function bpop(txt,big){try{const o=document.querySelector(".bpop");if(o)o.remove
 /* Studio room: during a session only one small control is left on screen */
 function studioSync(){try{const on=V==="step"||V==="review";document.body.classList.toggle("studio",on);let b=document.getElementById("studioBar");
   if(!b){b=document.createElement("button");b.id="studioBar";b.type="button";b.onclick=studioExit;document.body.appendChild(b)}
-  b.style.display=on?"flex":"none";if(!on)return;const fin=V==="review"&&(!(U.rv||[]).length||(U.i||0)>=(U.rv||[]).length);b.className=fin?"fin":"";b.textContent=fin?"Finish ✓":"✕ Exit"}catch(e){}}
+  b.style.display=on?"flex":"none";if(!on)return;const fin=V==="review"&&(!(U.rv||[]).length||(U.i||0)>=(U.rv||[]).length);b.className=fin?"fin":"";b.innerHTML=fin?"Finish ✓":DOORI(1)+"Leave studio"}catch(e){}}
 function studioExit(){const fin=V==="review"&&(!(U.rv||[]).length||(U.i||0)>=(U.rv||[]).length);const el=fin?document.querySelector("#viewContainer .btn-primary"):document.querySelector("#viewContainer .xin");if(el)el.click();else go("home")}
 uiPost=(function(p){return function(){p.apply(this,arguments);studioSync()}})(uiPost);
+
+function DOORI(out){const P='<circle cx="14" cy="5" r="1.6"/><path d="M13.5 8.2L12.5 13M13.3 9.5L16.5 11M13.3 9.5L10.8 11.2M12.5 13L15.5 15.5L15 20M12.5 13L10.5 16.5L8.5 19"/>';
+  return `<svg class="doori" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${out?'<path d="M8 3H5a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h3"/><g transform="translate(3.5 0)">'+P+'</g>':'<path d="M16 3h3a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1h-3"/><g transform="translate(-3.5 0)">'+P+'</g>'}</svg>`}
 
 /* ---- timer bebas ---- */
 let left=(S.mins||15)*60,tick=null;
