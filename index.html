@@ -2,7 +2,7 @@
 <html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Lingo Studio</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#fffbee">
@@ -713,6 +713,9 @@ body.studio .xin{display:none!important}body.studio #viewContainer>.hero:first-c
 .choose-row{margin:0 0 12px}.active-pill{display:inline-block;font-size:.78rem;font-weight:800;padding:3px 12px;border-radius:999px;background:rgba(30,158,90,.16);color:#14803f;border:2px solid #14803f}
 
 .chk-r{display:flex;justify-content:flex-end}
+
+html.fs body{padding-top:12px}.bottom-nav{padding-bottom:env(safe-area-inset-bottom)}
+.sidebar-footer .btn-row .btn{white-space:nowrap;padding-left:8px;padding-right:8px;gap:5px}#fsBtn{gap:6px}
 /* ===== Memphis Pop (ported from user-liked design, no glyph decorations) ===== */
 /* ===== Memphis Pop refresh: bold, colorful and playful ===== */
 :root{
@@ -898,6 +901,9 @@ input[type="text"],input[type="password"],textarea,select{background:var(--surfa
       <div class="btn-row" style="margin-top:6px;">
         <button class="btn btn-sm" style="flex:1;" onclick="toggleTheme()">🌓 Theme</button>
         <button class="btn btn-sm" style="flex:1;" onclick="go('settings', null)">⚙️ Settings</button>
+      </div>
+      <div class="btn-row" style="margin-top:6px;">
+        <button class="btn btn-sm" id="fsBtn" style="flex:1;display:none" onclick="fsToggle()"></button>
       </div>
     </div>
   </aside>
@@ -3685,7 +3691,7 @@ VIEWS.settings=()=>{const t=U.st||"ai";
   let body="";
   if(t==="ai")body=card(`<h3>Your name</h3><input type="text" id="n0" maxlength="24" value="${esc(S.uname)}" placeholder="Leave empty for Lingo Studio"><h3 class="mt-14">Gemini API key</h3><input type="password" id="k" value="${esc(S.key)}"><p class="muted" style="margin-top:6px">Stored only in this browser. Do not share it.</p><h3 class="mt-14">Model</h3>${modelSetting()}<h3 class="mt-14">Judge model (grading and corrections)</h3>${judgeSetting()}<p class="muted" style="margin-top:6px">Uses the model above unless you choose another one. A stronger model is more careful but has a smaller daily quota.</p><label class="mt-8" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="afb" ${S.autofb!==false?"checked":""}> <span>AI checks my typed answers (one request per answer)</span></label><div class="btn-row mt-8">${btn("Save",()=>saveAi(1),"btn-primary")}${btn("Test AI connection",()=>{saveAi();aiTest()},"btn-sm")}</div><div id="tst" class="tst"></div>`);
   else if(t==="voice")body=voiceCard()+card(`${btn("Save voice settings",()=>{readVoice();save();vcToast("Saved.")},"btn-primary")}`);
-  else body=fsCard()+syncCard()+installCard()+backupCard();
+  else body=syncCard()+installCard()+backupCard();
   return hero("Settings","Settings","")+tabs+body};
 /* draggable timer pill: long-press, then drag */
 (function(){const m=document.getElementById("mobileTimer");if(!m)return;let lp=null,drag=0,sx=0,sy=0,ox=0,oy=0,moved=0;
@@ -3721,12 +3727,15 @@ uiPost=(function(p){return function(){if(!window.__pvr){window.__pvr=1;if(!PVV.i
 function DOORI(out){const P='<circle cx="14" cy="5" r="1.6"/><path d="M13.5 8.2L12.5 13M13.3 9.5L16.5 11M13.3 9.5L10.8 11.2M12.5 13L15.5 15.5L15 20M12.5 13L10.5 16.5L8.5 19"/>';
   return `<svg class="doori" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${out?'<path d="M8 3H5a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h3"/><g transform="translate(3.5 0)">'+P+'</g>':'<path d="M16 3h3a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1h-3"/><g transform="translate(-3.5 0)">'+P+'</g>'}</svg>`}
 
-/* full screen: hides the phone's status bar while on (needs a tap to start, so it is re-entered on the first tap after opening) */
+/* full screen toggle (More menu, icon only) */
 const FSOK=!!(document.documentElement&&document.documentElement.requestFullscreen);
+const FSI_ON='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',FSI_OFF='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>';
 function fsReq(){try{const p=document.documentElement.requestFullscreen({navigationUI:"hide"});p&&p.catch&&p.catch(()=>{})}catch(e){}}
-function fsSet(on){S.fs=on?1:0;save();if(on)fsReq();else{try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}}render()}
+function fsPaint(){const b=document.getElementById("fsBtn");if(!b)return;b.style.display=FSOK?"":"none";document.documentElement.classList.toggle("fs",!!document.fullscreenElement);b.innerHTML=(document.fullscreenElement?FSI_OFF:FSI_ON)+" Full screen"}
+function fsToggle(){try{if(document.fullscreenElement){S.fs=0;save();document.exitFullscreen()}else{S.fs=1;save();fsReq()}}catch(e){}setTimeout(fsPaint,150)}
+document.addEventListener("fullscreenchange",fsPaint);
 document.addEventListener("click",()=>{if(typeof S!=="undefined"&&S&&S.fs&&FSOK&&!document.fullscreenElement)fsReq()},true);
-function fsCard(){return card(`<div class="btn-row" style="justify-content:space-between;align-items:center"><div><h3 style="margin:0">Full screen</h3><p class="muted" style="margin:2px 0 0">${FSOK?"Hides the clock and battery bar.":"Not supported on this device (iPhone)."}</p></div>${FSOK?btn(S.fs?"On":"Off",()=>fsSet(!S.fs),S.fs?"btn-primary btn-sm":"btn-sm"):""}</div>`)}
+setTimeout(fsPaint,0);
 
 /* ---- timer bebas ---- */
 let left=(S.mins||15)*60,tick=null;
