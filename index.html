@@ -707,6 +707,8 @@ body.studio .bottom-nav{display:none!important}body.studio .main{padding-bottom:
 body.studio .xin{display:none!important}body.studio #viewContainer>.hero:first-child,body.studio #viewContainer>.hero{margin-top:34px}
 
 #studioBar{gap:6px}.doori{flex:none;margin-right:6px;vertical-align:-3px}#studioBar .doori{margin-right:0}
+
+.eyebrow.tp{text-transform:none;letter-spacing:0;margin-top:2px;color:var(--text);font-weight:700}
 /* ===== Memphis Pop (ported from user-liked design, no glyph decorations) ===== */
 /* ===== Memphis Pop refresh: bold, colorful and playful ===== */
 :root{
@@ -3545,7 +3547,7 @@ const tabBar=t=>`<div class="tabs eq ntabs">${[["today","☀️","Today"],["prog
 function progressTab(){const M=MODS(),pp=pathPct(),days=[];let mx=1;for(let i=6;i>=0;i--){const d=addDays(-i),v=S.log[d]||0;mx=Math.max(mx,v);days.push([d,v])}
   const dn=n=>["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][parseD(n).getDay()];
   const gl=(M[M.length-1]||{}).lv;
-  return `<div class="card pcard">${nm()?`<div class="hi">Hi, ${esc(nm())}!</div>`:""}<div class="eyebrow">Your learning journey</div><div class="srow2"><h2 class="ptitle">Look how far you've come!</h2><b class="bignum pct">${pp}<small>%</small></b></div><p class="muted">${doneMods()} of ${M.length} modules completed</p><div class="progress-track thick mt-8"><div class="progress-fill" style="width:${pp}%"></div></div><div class="jrow"><span>START</span><b>Keep your momentum going</b><span>${gl?esc(gl)+" GOAL":"GOAL"}</span></div></div>`
+  return `<div class="card pcard">${nm()?`<div class="hi">Hi, ${esc(nm())}!</div>`:""}<div class="eyebrow">Your learning journey</div>${(()=>{const c=curCourse&&curCourse();return c&&c.topic?`<div class="eyebrow tp">${esc(c.topic)}</div>`:""})()}<div class="srow2"><h2 class="ptitle">Look how far you've come!</h2><b class="bignum pct">${pp}<small>%</small></b></div><p class="muted">${doneMods()} of ${M.length} modules completed</p><div class="progress-track thick mt-8"><div class="progress-fill" style="width:${pp}%"></div></div><div class="jrow"><span>START</span><b>Keep your momentum going</b><span>${gl?esc(gl)+" GOAL":"GOAL"}</span></div></div>`
   +`<div class="grid-2">${hic("🔥",4,curStreak(),"current streak · best "+bestStreak())}${hic("⏱️",1,totalMin(),"minutes studied")}${hic("🎯",2,masteredN(),"items mastered")}${hic("🛠️",3,fixedN(),"mistakes fixed")}</div>`
   +heatCard()+card(`<h3>Last 7 days</h3><div class="week">${days.map(([d,v])=>`<div class="wk"><div class="wb"><i style="height:${Math.round(v/mx*100)}%"></i></div><b>${v||""}</b><span>${dn(d)}</span></div>`).join("")}</div><p class="muted">Minutes per day (estimated).</p>`)}
 function achTab(){const L=achList(),n=L.filter(a=>a.cur>=a.goal).length;
@@ -3605,7 +3607,7 @@ function backupNudge(){const days=Object.keys(S.log||{}).filter(d=>S.log[d]>0).s
   return `<div class="nudge"><span>💾 ${S.lastBackup?"Last backup was "+ago+" days ago.":"You have not backed up yet."}</span><span>${btn("Back up",()=>{backupDownload();S.bkSnooze=today();save();render()},"btn-sm btn-primary")}<button class="nx" title="Not now" ${act(()=>{S.bkSnooze=today();save();render()})}>✕</button></span></div>`}
 /* ---- back navigation (in-app Back button + phone back gesture) ---- */
 const HIST=[];
-const hOpen=()=>{const b=document.getElementById("gback");if(b)b.textContent=V==="home"?"‹ Back to studio":"‹ Back";b.style.display=((HIST.length&&V!=="home"&&!(V==="vocab"&&U.vgo)&&V!=="step"&&V!=="review")||(V==="home"&&HB&&HB.length))?"inline-flex":"none"};
+const hOpen=()=>{const b=document.getElementById("gback");if(b)b.textContent=V==="home"?"‹ Back to studio":"‹ Back";b.style.display=((HIST.length&&V!=="home"&&!["jalur","hub","errbook"].includes(V)&&!(V==="vocab"&&U.vgo)&&V!=="step"&&V!=="review")||(V==="home"&&HB&&HB.length))?"inline-flex":"none"};
 /* DEPTH = our position in the browser history (stored in every state), so the app can walk back to the first entry and exit */
 let DEPTH=1,ARM=0,ARMT=0,EXITING=0;
 function hPush(){HIST.push({V,U,y:scrollY});if(HIST.length>30)HIST.shift();try{history.pushState({e:1,d:DEPTH+1},"");DEPTH++}catch(e){}}
