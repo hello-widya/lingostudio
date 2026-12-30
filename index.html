@@ -695,6 +695,16 @@ html:not(.emo-ok) .bottom-nav i,html:not(.emo-ok) .sidebar i{visibility:hidden}
 .bpop.big{padding:8px 20px 8px 10px;animation-duration:1.7s}.bpop.big .bi{width:42px;height:42px}.bpop.big b{font-size:1.05rem}
 @keyframes bpopA{0%{opacity:0;transform:translate(-50%,14px) scale(.7)}16%{opacity:1;transform:translate(-50%,0) scale(1.06)}26%{transform:translate(-50%,0) scale(1)}78%{opacity:1;transform:translate(-50%,0) scale(1)}100%{opacity:0;transform:translate(-50%,-10px) scale(1)}}
 @media (prefers-reduced-motion:reduce){.bpop{animation-name:bpopR}@keyframes bpopR{0%,100%{opacity:0}15%,80%{opacity:1}}}
+
+.spd-row{display:flex;justify-content:flex-end;margin:0 0 6px}.spd-row .spd{margin:0}
+.msg .spkb{display:inline-flex;vertical-align:middle;margin-left:4px;padding:2px 4px}
+.call-spk{display:flex;justify-content:center;align-items:center;gap:10px;margin-top:8px}.call-spk .spd{margin:0}
+.callcard .spkb{color:#fff;font-size:1.3rem}.callcard .spkb.on{color:#7fe0a0;background:rgba(127,224,160,.18)}
+
+#studioBar{position:fixed;top:calc(8px + env(safe-area-inset-top));left:10px;z-index:80;align-items:center;padding:4px 12px;font:inherit;font-size:.78rem;font-weight:800;background:var(--surface,#fff);color:var(--text,#222);border:2px solid var(--ink,#241c2c);border-radius:999px;box-shadow:0 2px 0 var(--ink,#241c2c);cursor:pointer;display:none}
+#studioBar.fin{background:var(--primary,#6842dc);color:#fff}
+body.studio .bottom-nav{display:none!important}body.studio .main{padding-bottom:40px!important}
+body.studio .xin{display:none!important}body.studio #viewContainer>.hero:first-child,body.studio #viewContainer>.hero{margin-top:34px}
 /* ===== Memphis Pop (ported from user-liked design, no glyph decorations) ===== */
 /* ===== Memphis Pop refresh: bold, colorful and playful ===== */
 :root{
@@ -2475,13 +2485,22 @@ async function judgeCore(q,val,lv,force){
   if(d.accepted){const v=await verifyAns(q,val,lv);if(v){if(!v.ok){d.accepted=false;fb=v.fb||("Ada yang belum pas: "+v.errs.join("; "))}else vf=1}}
   d={accepted:d.accepted,feedback:fb,v:vf};
   S.jc[jk]=d;const ks=Object.keys(S.jc);if(ks.length>600)ks.slice(0,100).forEach(k=>delete S.jc[k]);save();return d}
+/* is the answer key itself a correct English answer? checked only when a learner's answer was rejected, cached per key */
+async function keyAudit(q,cur){const jk="ka"+hash(norm(q.q||q.s||"")+"|"+norm(cur));S.jc=S.jc||{};if(S.jc[jk])return S.jc[jk];
+  const v=await verifyAns(q,cur,"low");if(!v)return null;const o={bad:!v.ok,note:v.ok?"":String(v.errs&&v.errs.length?v.errs.join("; "):v.fb||"").slice(0,160)};S.jc[jk]=o;save();return o}
+function fixKey(q,opt,cur,val){const sw=o=>{if(o&&o.a!==undefined)o.a=String(o.a).split("|").map(k=>norm(k)===norm(cur)?val:k).join("|")};sw(q);const m=S.mem[(opt&&opt.k)||qKey(q)];if(m)sw(m.q);save()}
 async function judgeAnswer(q,r,opt,fin,lok,force){
   if(r.chk)return;const mine=U,was=r.ok;r.chk=1;r.msg="";r.fb="";r.pend=0;r.retry=null;render();
   try{const d=await judgeCore(q,r.val,force?"high":"low",force);
     const cur=String(q.a).split("|")[0],best=cur;
     r.best=(d&&d.accepted!==true)?cur:"";r.fb=cleanFb(String((d&&d.feedback)||""),(d&&d.accepted===true)?[r.val]:[r.val,best,q.s||""],!!(d&&d.accepted===true));
     let acc=!!(d&&d.accepted===true);if(String(q.a).split("|").some(k=>loose(k)===loose(r.val)))acc=true;if(q.t==="x"&&q.s&&norm(r.val)===norm(q.s))acc=false;{const bm=r.val.match(BADTO);if(bm){acc=false;if(!r.fb||(d&&d.accepted===true))r.fb="✗ \""+bm[0]+"\" → ✓ to + kata kerja dasar : setelah 'to' pakai kata kerja bentuk dasar (to ride), bukan -ing."}}
-    const lrn=acc&&d&&d.v===1;
+    let kfixed=0;
+    if(!acc&&d&&S.key&&(q.t==="t"||q.t==="f")&&!BADTO.test(r.val)){const ka=await keyAudit(q,cur);
+      if(ka&&ka.bad){const v=await verifyAns(q,r.val,force?"high":"low");
+        if(v&&v.ok){acc=true;kfixed=1;fixKey(q,opt,cur,r.val);r.fb="Kunci jawaban sebelumnya ternyata kurang tepat ("+ka.note+"). Jawabanmu diterima dan kunci sudah diperbaiki.";r.best=""}
+        else r.fb=(r.fb?r.fb+"\n":"")+"Catatan: kunci jawaban di kartu ini mungkin kurang tepat: "+ka.note}}
+    const lrn=!kfixed&&acc&&d&&d.v===1;
     if(force){r.dc=1;if(acc&&!was){r.ok=true;if(lrn)learnVar(q,opt,r.val);redeem(q,opt)}else if(!acc&&was){r.ok=false;track(q,false,opt)}else r.ok=!!was}
     else if(fin){r.ok=acc;if(lrn)learnVar(q,opt,r.val);fin(acc)}else if(acc){r.ok=true;if(lrn)learnVar(q,opt,r.val);redeem(q,opt)}
     if(!r.fb&&!d)r.msg="AI could not explain this one."}
@@ -2677,14 +2696,14 @@ function step(){
       +card(`<h3>${esc(cfg.p)}</h3><textarea id="wr" rows="7" placeholder="Write here..." oninput="wrUpd(this)">${esc(d)}</textarea><div id="wrst" class="mt-8">${wrHtml(cfg,d)}</div><div class="btn-row mt-8"><span id="wrfin">${wrSaveBtn(cfg,d)}</span>${aiBtn}</div>${U.fbd?fbHtml(U.fbd):""}${cfg.ex?`<details class="mt-8"><summary class="muted">Example (don't copy it)</summary><p>${esc(cfg.ex)}</p></details>`:""}`)+(S.key?"":`<p class="muted">Add your Gemini API key in Settings to get AI corrections.</p>`)}
   else if(k==="role"){const rp=m.rp,msgs=U.rm=U.rm||[{role:"model",text:rp.opening}],users=msgs.filter(x=>x.role==="user"),used=rp.targets.map(t=>[t,users.some(u=>hasTarget(u.text,t))]),nu=used.filter(x=>x[1]).length,ok=(users.length>=5&&nu>=Math.min(2,rp.targets.length))||users.length>=8;
     const send=async()=>{const t=$("#rpi").value.trim();if(!t||U.busy)return;const um={role:"user",text:t};msgs.push(um);U.busy=1;const mine=U;render();
-      const fixP=/^help:/i.test(t)?Promise.resolve():aiJudge("You are a kind English teacher for an Indonesian learner at CEFR "+m.lv+". Reply with one JSON object only.","Check the learner's chat message for grammar, word choice, missing words and unnatural phrasing. Ignore capitalization and missing final punctuation. Message: \""+t+"\"\nReturn {\"ok\":true|false,\"corrected\":\"the full corrected message, changing only what is wrong (empty if ok)\",\"why\":\"very short reason in casual Indonesian, name each fix briefly\"}. ok is true only when the message is already natural.",2500,"low").then(r=>{if(r&&r.ok===false&&r.corrected&&norm(r.corrected)!==norm(t)){um.fx={c:String(r.corrected).trim(),w:cleanFb(String(r.why||""),[t,r.corrected],0).replace(/^Compare your answer.*$/,"")};track({t:"x",s:t,a:um.fx.c,w:um.fx.w},false,{k:"s"+hash(norm(t)),src:"Roleplay"})}else um.fx={ok:1}}).catch(()=>{});
+      const fixP=/^help:/i.test(t)?Promise.resolve():aiJudge("You are a kind English teacher for an Indonesian learner at CEFR "+m.lv+". Reply with one JSON object only.","Check the learner's chat message for grammar, word choice, missing words and unnatural phrasing. Ignore capitalization and missing final punctuation. Message: \""+t+"\"\nReturn {\"ok\":true|false,\"corrected\":\"the full corrected message, changing only what is wrong (empty if ok)\",\"why\":\"REQUIRED whenever ok is false, never empty: 1-2 short sentences in casual Indonesian that explain, for each fix, why the learner's words are wrong or less natural and why the corrected words are better\"}. ok is true only when the message is already natural.",2500,"low").then(r=>{if(r&&r.ok===false&&r.corrected&&norm(r.corrected)!==norm(t)){um.fx={c:String(r.corrected).trim(),w:(cleanFb(String(r.why||""),[t,r.corrected],0).replace(/^Compare your answer.*$/,"")||String(r.why||"").trim())};track({t:"x",s:t,a:um.fx.c,w:um.fx.w},false,{k:"s"+hash(norm(t)),src:"Roleplay"})}else um.fx={ok:1}}).catch(()=>{});
       try{let [reply]=await Promise.all([ai(`You are role-playing with an Indonesian learner at CEFR level ${m.lv}. You play: ${rp.role}. Scene: ${rp.scene}. Talk like a real person: contractions, react first, 1-2 short sentences at ${m.lv} level, at most one question, no emojis or lists. Create natural chances for the learner to use: ${rp.targets.join(" / ")}. Always answer in ENGLISH ONLY. Respond directly to what the learner just said, staying inside the scene. Never use Indonesian, except when the learner's message starts with HELP: (then answer in casual Indonesian).`,[{role:"user",parts:[{text:"(start)"}]}].concat(msgs.map(x=>({role:x.role,parts:[{text:x.text}]})))),fixP]);
         const idn=x=>(String(x).toLowerCase().match(/\b(yang|apa|kamu|aku|banget|ini|itu|dengan|untuk|sekali|bagus|keren|terus|kalau|permainan|sebelah)\b/g)||[]).length>=2;
         if(!/^help:/i.test(t)&&idn(reply)){reply=await ai("You are role-playing in ENGLISH ONLY. You play: "+rp.role+". Scene: "+rp.scene+". Reply in 1-2 short, simple English sentences (level "+m.lv+") reacting to the learner's last message. Do NOT use Indonesian.",[{role:"user",parts:[{text:msgs.filter(x=>x!==um).slice(-4).map(x=>(x.role==="user"?"Learner: ":"You: ")+x.text).join("\n")+"\nLearner: "+t}]}])}
         msgs.push({role:"model",text:reply})}
       catch(e){const i=msgs.indexOf(um);if(i>=0)msgs.splice(i,1);alert("AI failed: "+e.message)}mine.busy=0;if(V==="step"&&U===mine)render()};
     body=card(`<h3>Scenario</h3><p>${esc(rp.scene)}</p><p class="muted">You're talking with: ${esc(rp.role)}. Reply at least 5 times and use at least 2 target phrases. Start a message with HELP: if you get stuck (AI answers in Indonesian).</p><div>${used.map(x=>`<span class="badge ${x[1]?"badge-success":"badge-warn"}">${x[1]?"✓":"○"} ${esc(x[0])}</span>`).join(" ")}</div>`)
-      +(S.key?card(`<div class="chat-box" id="chat">${msgs.map(x=>{const main=x.text.split("✏️")[0],f=x.fx;return `<div class="msg ${x.role==="user"?"msg-user":"msg-ai"}">${esc(main)}${f&&f.c?`<div class="msg-feedback">✏️ <b>${esc(f.c)}</b>${f.w?`<br><span>${esc(f.w)}</span>`:""}</div>`:f&&f.ok?`<div class="msg-feedback ok">✓ Sounds natural</div>`:""}${x.role==="model"?" "+btn("🔊",()=>say(main),"btn-sm"):""}</div>`}).join("")}${U.busy?'<div class="msg msg-ai">…</div>':""}</div><textarea id="rpi" rows="2" placeholder="Reply in English" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();ACT[${ACT.push(send)-1}]()}"></textarea><div class="btn-row mt-8">${btn("Send",send,"btn-primary")}<span class="muted">${users.length} replies · ${nu}/${rp.targets.length} target phrases used</span></div>`):noKey())
+      +(S.key?card(`<div class="spd-row">${window.speechSynthesis||1?spdBtn():""}</div><div class="chat-box" id="chat">${msgs.map(x=>{const main=x.text.split("✏️")[0],f=x.fx;return `<div class="msg ${x.role==="user"?"msg-user":"msg-ai"}">${esc(main)}${f&&f.c?`<div class="msg-feedback">✏️ <b>${esc(f.c)}</b>${f.w?`<br><span>${esc(f.w)}</span>`:""}</div>`:f&&f.ok?`<div class="msg-feedback ok">✓ Sounds natural</div>`:""}${x.role==="model"?" "+spk(main):""}</div>`}).join("")}${U.busy?'<div class="msg msg-ai">…</div>':""}</div><textarea id="rpi" rows="2" placeholder="Reply in English" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();ACT[${ACT.push(send)-1}]()}"></textarea><div class="btn-row mt-8">${btn("Send",send,"btn-primary")}<span class="muted">${users.length} replies · ${nu}/${rp.targets.length} target phrases used</span></div>`):noKey())
       +(ok?card(`<b>Scenario complete ✅</b><div class="mt-8">${btn(last?"Done ✓":"Next ▶",()=>finishStep(1),"btn-primary")}</div>`):"")}
   else if(k==="rev")body=qs("Final check: mixed questions");
   else if(k==="voc")body=vocStep(m);
@@ -3244,20 +3263,20 @@ function spSpeak(C,text){
   if(!C.voice){if(C.hands&&SR)spListen(C);else{C.phase="idle";render()}return}
   C.phase="speak";render();let done=false;
   const fin=()=>{if(done)return;done=true;clearTimeout(SPT);window.vDone=null;if(C.over||U.sp!==C)return;if(C.hands&&SR)spListen(C);else{C.phase="idle";render()}};
-  window.vDone=fin;clearTimeout(SPT);SPT=setTimeout(fin,text.split(/\s+/).length*600+15000);say(text)}
+  window.vDone=fin;clearTimeout(SPT);SPT=setTimeout(fin,text.split(/\s+/).length*600+15000);say(text,spd()===.5?.5:undefined)}
 const spNorm=s=>String(s||"").toLowerCase().replace(/[^a-z0-9' ]+/g," ").replace(/\s+/g," ").trim();
 async function spSend(C,t){t=t.trim();if(!t||C.phase==="think")return;C.msgs.push({role:"user",text:t});C.draft="";C.phase="think";C.help=null;render();
   const hist=C.msgs.slice(-14).map(m=>(m.role==="user"?"Learner: ":"You: ")+m.text).join("\n");
   const sys=`You are a warm, natural conversation partner helping an Indonesian learner (CEFR ${C.lv}) practise SPOKEN English in a phone-call style chat. ${C.sit} Act fully in character as a real person in this situation, never as a language teacher or assistant, and never mention practising or tutoring. Take the lead: move the scene forward yourself with questions, news or requests that fit your role, so the learner never has to prompt you. If the learner asks who you are or what is going on, answer in character. The "reply" must be 1-2 short sentences in spoken style with contractions, react to what the learner said before asking anything, ask at most one question, no emojis, no lists, no stage directions. Match the level: very simple words for A1-A2, richer language for B2 and above. The learner's text comes from speech recognition, so ignore capitalization, punctuation and tiny recognition slips. Reply with one JSON object only.`;
-  const usr=`Conversation so far:\n${hist}\n\nReturn: {"reply":"your next spoken line","tip":${C.coach?`null or {"said":"EXACT words copied from the learner's last message that are wrong or unnatural","better":"how a natural speaker would say it","full":"the learner's WHOLE last message rewritten correctly","why":"one short reason in casual Indonesian"}. Give a tip only for a real grammar mistake or clearly unnatural phrasing. Most turns should be null.`:"null"}}`;
-  try{const d=await aiJson(sys,usr,400);if(U.sp!==C||C.over)return;
+  const usr=`Conversation so far:\n${hist}\n\nReturn: {"reply":"your next spoken line","tip":${C.coach?`null or {"said":"EXACT words copied from the learner's last message that are wrong or unnatural","better":"how a natural speaker would say it","full":"the learner's WHOLE last message rewritten correctly","why":"REQUIRED, never empty: 1-2 short sentences in casual Indonesian explaining why the learner's words are wrong or unnatural and why the better version is correct"}. Give a tip only for a real grammar mistake or clearly unnatural phrasing. Most turns should be null.`:"null"}}`;
+  try{const d=await aiJson(sys,usr,700);if(U.sp!==C||C.over)return;
     const rp=d&&typeof d.reply==="string"&&d.reply.trim();if(!rp)throw new Error("The tutor gave an empty answer. Try again.");
     const lm=C.msgs[C.msgs.length-1],tp=d.tip;let cand=null;
     if(C.coach&&tp&&typeof tp.said==="string"&&typeof tp.better==="string"&&spNorm(tp.said)!==spNorm(tp.better)&&spNorm(t).includes(spNorm(tp.said))){cand={o:tp.said.trim(),c:tp.better.trim(),why:String(tp.why||"").trim(),f:typeof tp.full==="string"?tp.full.trim():""}}
     C.msgs.push({role:"model",text:rp.trim()});spSpeak(C,rp.trim());if(cand)spVerify(C,lm,cand,t)}
   catch(e){if(U.sp!==C)return;C.msgs.pop();C.err="ai";C.errMsg=e.message;C.phase="idle";C.hands=false;render()}}
 /* a tip is shown only after the judge model confirms the learner really made a mistake */
-async function spVerify(C,lm,cand,t){try{const v=await aiJudge("You are a strict English proofreader. Reply with one JSON object only.",`A learner said this (it comes from speech recognition: ignore capitalization, punctuation and tiny recognition slips): "${t}"\nA tutor claims that "${cand.o}" is wrong or unnatural and should be "${cand.c}".\nIs the claim right? The original must contain a real grammar, word-form, word-choice or clearly unnatural problem. A style preference or a recognition slip does not count. The correction must itself be fully correct.\nReturn {"valid":true or false,"better":"the best correction of the learner's wrong words if valid, else empty","why":"one short reason in casual Indonesian"}`,1200,"low");
+async function spVerify(C,lm,cand,t){try{const v=await aiJudge("You are a strict English proofreader. Reply with one JSON object only.",`A learner said this (it comes from speech recognition: ignore capitalization, punctuation and tiny recognition slips): "${t}"\nA tutor claims that "${cand.o}" is wrong or unnatural and should be "${cand.c}".\nIs the claim right? The original must contain a real grammar, word-form, word-choice or clearly unnatural problem. A style preference or a recognition slip does not count. The correction must itself be fully correct.\nReturn {"valid":true or false,"better":"the best correction of the learner's wrong words if valid, else empty","why":"1-2 short sentences in casual Indonesian: why the learner's words are wrong or unnatural and why the correction is right (never empty if valid)"}`,1200,"low");
   if(v&&v.valid===true){const b=String(v.better||"").trim();if(b&&spNorm(b)!==spNorm(cand.o)&&spNorm(b)!==spNorm(cand.c)){cand.c=b;cand.f=""}const w=String(v.why||"").trim();if(w)cand.why=w;lm.tip=cand;C.tips.push(cand);if(V==="speaking"&&U.sp===C&&(C.phase==="idle"||C.over)&&!C.draft)render()}}catch(e){}}
 async function spDef(name,lv){S.scnDef=S.scnDef||{};const k=name+"|"+lv;if(S.scnDef[k])return S.scnDef[k];
   try{const d=await aiJson("You design realistic role-play scenes for English speaking practice. Reply with one JSON object only.",`The learner wants to practise this situation: "${name}". You will act as a real person in that situation (never as a teacher). Learner level: ${lv}.\nReturn {"role":"who you are, with a first name, e.g. Ms. Carter, the hiring manager","situation":"2-3 sentences: where and why you are talking and how you behave, in second person (You are ...)","open":"your first spoken line, in character, 1-2 short simple sentences at ${lv} level, that starts the scene directly (a real greeting plus a first question or remark; never 'let's get started' and never mention practising)"}`,1200);
@@ -3290,7 +3309,7 @@ function spCall(C){
   const ring=C.phase==="listen"?"ring-l":C.phase==="speak"?"ring-s":C.phase==="think"?"ring-t":"";
   return `<div class="callcard"><div class="callhead"><span>${esc(C.name)} · ${C.lv}</span><b id="spT">00:00</b></div>
    <div class="avatar ${ring}"><span>${C.phase==="listen"?"🎤":C.phase==="think"?"💭":"🧑‍🏫"}</span></div><div id="spLive">${spLive(C)}</div>
-   <div class="callbtns"><button class="cbtn" title="Hear it again" ${act(()=>{const l=[...C.msgs].reverse().find(m=>m.role==="model");if(l){window.vDone=null;say(l.text)}})}>🔊<small>Replay</small></button>
+   <div class="call-spk">${`<button class="spkb" onclick="spkClick(this,${ACT.push(()=>{const l=[...C.msgs].reverse().find(m=>m.role==="model");return l?l.text:""})-1})" aria-label="Hear it again">🔊</button>`}${spdBtn()}</div><div class="callbtns">
    <button class="cbtn big ${C.phase==="listen"?"on":""}" ${SR?"":"disabled"} ${act(spMic)}>${C.phase==="listen"?"⏹":"🎤"}<small>${C.phase==="listen"?"Send":"Speak"}</small></button>
    <button class="cbtn" ${act(()=>{C.typing=!C.typing;render()})}>⌨️<small>Type</small></button>
    <button class="cbtn" ${act(()=>spHelp(C))}>${C.helpBusy?"⏳":"💡"}<small>Help me</small></button></div>
@@ -3584,15 +3603,18 @@ function backupNudge(){const days=Object.keys(S.log||{}).filter(d=>S.log[d]>0).s
   return `<div class="nudge"><span>💾 ${S.lastBackup?"Last backup was "+ago+" days ago.":"You have not backed up yet."}</span><span>${btn("Back up",()=>{backupDownload();S.bkSnooze=today();save();render()},"btn-sm btn-primary")}<button class="nx" title="Not now" ${act(()=>{S.bkSnooze=today();save();render()})}>✕</button></span></div>`}
 /* ---- back navigation (in-app Back button + phone back gesture) ---- */
 const HIST=[];
-const hOpen=()=>{const b=document.getElementById("gback");if(b)b.style.display=(HIST.length&&V!=="home"&&!(V==="vocab"&&U.vgo))?"inline-flex":"none"};
+const hOpen=()=>{const b=document.getElementById("gback");if(b)b.style.display=((HIST.length&&V!=="home"&&!(V==="vocab"&&U.vgo)&&V!=="step"&&V!=="review")||(V==="home"&&HB&&HB.length))?"inline-flex":"none"};
 /* DEPTH = our position in the browser history (stored in every state), so the app can walk back to the first entry and exit */
 let DEPTH=1,ARM=0,ARMT=0,EXITING=0;
 function hPush(){HIST.push({V,U,y:scrollY});if(HIST.length>30)HIST.shift();try{history.pushState({e:1,d:DEPTH+1},"");DEPTH++}catch(e){}}
-/* Home is a root: opening it by tapping Home forgets the screens before it */
-go=(function(g){return function(v){if(v==="home")HIST.length=0;else if(v!==V)hPush();g(v);hOpen()}})(go);
-nav=(function(n){return function(v,u){if(v==="home")HIST.length=0;else if(v!==V)hPush();n(v,u);hOpen()}})(nav);
+/* Home is a root: opening it by tapping Home forgets the screens before it, but the screen you left is kept so a small Back on Home can resume it */
+let HB=[];
+const hLeaveHome=()=>{if(V!=="home")HB=HIST.concat([{V,U,y:scrollY}]);HIST.length=0};
+go=(function(g){return function(v){if(v==="home")hLeaveHome();else{if(V==="home")HB=[];if(v!==V)hPush()}g(v);hOpen()}})(go);
+nav=(function(n){return function(v,u){if(v==="home")hLeaveHome();else{if(V==="home")HB=[];if(v!==V)hPush()}n(v,u);hOpen()}})(nav);
+function hResume(){const e=HB.pop();if(!e)return;HB=[];spStop();V=e.V;U=e.U;if(U.sp&&!U.sp.over){U.sp.phase="idle";U.sp.hands=false}stopVoice();render();scrollTo(0,e.y||0);hOpen()}
 render=(function(r){return function(){r.apply(this,arguments);hOpen()}})(render);
-function hBack(){if(!HIST.length)return;try{history.back()}catch(e){hRestore()}}
+function hBack(){if(V==="home"&&HB.length){hResume();return}if(!HIST.length)return;try{history.back()}catch(e){hRestore()}}
 function hRestore(){const e=HIST.pop();if(!e)return;spStop();V=e.V;U=e.U;if(U.sp&&!U.sp.over){U.sp.phase="idle";U.sp.hands=false}stopVoice();const sb=document.getElementById("sidebar");sb&&sb.classList.remove("open");render();scrollTo(0,e.y||0);hOpen()}
 function hExit(d){if(d>0){EXITING=1;history.go(-d)}else{EXITING=0;history.back()}}
 window.addEventListener("popstate",e=>{const d=(e.state&&typeof e.state.d==="number")?e.state.d:0;DEPTH=d;
@@ -3673,6 +3695,13 @@ setTimeout(()=>{try{let n=0;const fix=o=>{if(o&&typeof o.a==="string"&&o.a.inclu
 /* small bird pop-up for good moments */
 function bpop(txt,big){try{const o=document.querySelector(".bpop");if(o)o.remove();const ic=document.querySelector(".brand-icon"),bg=ic?getComputedStyle(ic).backgroundImage:"none";const d=document.createElement("div");d.className="bpop"+(big?" big":"");d.setAttribute("role","status");d.innerHTML='<i class="bi"></i><b></b>';d.lastChild.textContent=txt;d.firstChild.style.backgroundImage=bg;document.body.appendChild(d);setTimeout(()=>d.remove(),big?1700:1250)}catch(e){}}
 (function(){let pm;setInterval(()=>{try{if(typeof tick==="undefined"||!tick)return;const t=today(),m=S.log[t]||0,g=S.mins||15;if(pm!==undefined&&m>pm){if(m>=g&&S.gpop!==t){S.gpop=t;bpop("Daily goal reached!",1)}else if(S.spop!==t&&curStreak()>=2){S.spop=t;bpop(curStreak()+"-day streak!",1)}}pm=m}catch(e){}},2000)})();
+
+/* Studio room: during a session only one small control is left on screen */
+function studioSync(){try{const on=V==="step"||V==="review";document.body.classList.toggle("studio",on);let b=document.getElementById("studioBar");
+  if(!b){b=document.createElement("button");b.id="studioBar";b.type="button";b.onclick=studioExit;document.body.appendChild(b)}
+  b.style.display=on?"flex":"none";if(!on)return;const fin=V==="review"&&(!(U.rv||[]).length||(U.i||0)>=(U.rv||[]).length);b.className=fin?"fin":"";b.textContent=fin?"Finish ✓":"✕ Exit"}catch(e){}}
+function studioExit(){const fin=V==="review"&&(!(U.rv||[]).length||(U.i||0)>=(U.rv||[]).length);const el=fin?document.querySelector("#viewContainer .btn-primary"):document.querySelector("#viewContainer .xin");if(el)el.click();else go("home")}
+uiPost=(function(p){return function(){p.apply(this,arguments);studioSync()}})(uiPost);
 
 /* ---- timer bebas ---- */
 let left=(S.mins||15)*60,tick=null;
