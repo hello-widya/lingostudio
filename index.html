@@ -715,7 +715,8 @@ body.studio .xin{display:none!important}body.studio #viewContainer>.hero:first-c
 .chk-r{display:flex;justify-content:flex-end}
 
 html.fs .main{padding-top:10px!important}html.fs #studioBar,html.fs .mobile-bar{top:8px!important}.bottom-nav{padding-bottom:env(safe-area-inset-bottom)}
-.sidebar-footer .btn-row .btn{white-space:nowrap;padding-left:8px;padding-right:8px;gap:5px}#fsBtn{gap:6px}
+.sidebar-footer .btn-row .btn{white-space:nowrap;padding-left:8px;padding-right:8px;gap:5px}#fsBtn{display:flex;align-items:center;justify-content:center;gap:6px;line-height:1.2}#fsBtn .ei{display:inline-flex}
+html.fs.kb body{padding-bottom:var(--kb)}html.kb .bottom-nav{display:none!important}html.fs.kb .main{padding-bottom:calc(var(--kb) + 20px)!important}
 /* ===== Memphis Pop (ported from user-liked design, no glyph decorations) ===== */
 /* ===== Memphis Pop refresh: bold, colorful and playful ===== */
 :root{
@@ -3630,7 +3631,7 @@ function pvEnd(){try{if(S.pvb){S.mode=S.pvb.mode;S.path=S.pvb.path;delete S.pvb;
 const PVV=["jalur","step","review"];
 /* going to a screen that is already the previous one is "going back": the stack shrinks (no loops); a studio screen is never put on the stack */
 function hPre(v){const t=HIST[HIST.length-1];if(t&&t.V===v&&v!==V){HIST.pop();return}if(v!==V&&V!=="step"&&V!=="review")hPush()}
-const hLeaveHome=()=>{HB=(V==="step"||V==="review")?[{V,U,y:scrollY}]:[];HIST.length=0};
+const hLeaveHome=()=>{HB=((V==="step"||V==="review")&&window.__leave)?[{V,U,y:scrollY}]:[];window.__leave=0;HIST.length=0};
 go=(function(g){return function(v){if(!PVV.includes(v))pvEnd();if(v==="home")hLeaveHome();else{if(V==="home")HB=[];hPre(v)}g(v);hOpen()}})(go);
 nav=(function(n){return function(v,u){if(!PVV.includes(v))pvEnd();if(v==="home")hLeaveHome();else{if(V==="home")HB=[];hPre(v)}n(v,u);hOpen()}})(nav);
 function hResume(){const e=HB.pop();if(!e)return;HB=[];spStop();V=e.V;U=e.U;if(U.sp&&!U.sp.over){U.sp.phase="idle";U.sp.hands=false}stopVoice();render();scrollTo(0,e.y||0);hOpen()}
@@ -3721,20 +3722,26 @@ function bpop(txt,big){try{const o=document.querySelector(".bpop");if(o)o.remove
 function studioSync(){try{const on=V==="step"||V==="review";document.body.classList.toggle("studio",on);let b=document.getElementById("studioBar");
   if(!b){b=document.createElement("button");b.id="studioBar";b.type="button";b.onclick=studioExit;document.body.appendChild(b)}
   b.style.display=on?"flex":"none";if(!on)return;const fin=V==="review"&&(!(U.rv||[]).length||(U.i||0)>=(U.rv||[]).length);b.className=fin?"fin":"";b.innerHTML=fin?"Finish ✓":DOORI(1)+"Leave studio"}catch(e){}}
-function studioExit(){const fin=V==="review"&&(!(U.rv||[]).length||(U.i||0)>=(U.rv||[]).length);const el=fin?document.querySelector("#viewContainer .btn-primary"):document.querySelector("#viewContainer .xin");if(el)el.click();else go("home")}
+function studioExit(){const fin=V==="review"&&(!(U.rv||[]).length||(U.i||0)>=(U.rv||[]).length);if(!fin){window.__leave=1;setTimeout(()=>{window.__leave=0},600)}const el=fin?document.querySelector("#viewContainer .btn-primary"):document.querySelector("#viewContainer .xin");if(el)el.click();else go("home")}
 uiPost=(function(p){return function(){if(!window.__pvr){window.__pvr=1;if(!PVV.includes(V))pvEnd()}p.apply(this,arguments);studioSync()}})(uiPost);
 
 function DOORI(out){const P='<circle cx="14" cy="5" r="1.6"/><path d="M13.5 8.2L12.5 13M13.3 9.5L16.5 11M13.3 9.5L10.8 11.2M12.5 13L15.5 15.5L15 20M12.5 13L10.5 16.5L8.5 19"/>';
   return `<svg class="doori" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${out?'<path d="M8 3H5a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h3"/><g transform="translate(3.5 0)">'+P+'</g>':'<path d="M16 3h3a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1h-3"/><g transform="translate(-3.5 0)">'+P+'</g>'}</svg>`}
 
-/* full screen toggle (More menu, icon only) */
+/* full screen toggle (More menu) */
 const FSOK=!!(document.documentElement&&document.documentElement.requestFullscreen);
-const FSI_ON='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',FSI_OFF='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>';
+const FSI_ON='<i class="ei" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></i>',FSI_OFF='<i class="ei" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></i>';
+let fsAuto=0,fsNoRe=0;
 function fsReq(){try{const p=document.documentElement.requestFullscreen({navigationUI:"hide"});p&&p.catch&&p.catch(()=>{})}catch(e){}}
-function fsPaint(){const b=document.getElementById("fsBtn");if(!b)return;b.style.display=FSOK?"":"none";document.documentElement.classList.toggle("fs",!!document.fullscreenElement);b.innerHTML=(document.fullscreenElement?FSI_OFF:FSI_ON)+" Full screen"}
-function fsToggle(){try{if(document.fullscreenElement){S.fs=0;save();document.exitFullscreen()}else{S.fs=1;save();fsReq()}}catch(e){}setTimeout(fsPaint,150)}
-document.addEventListener("fullscreenchange",fsPaint);
-document.addEventListener("click",()=>{if(typeof S!=="undefined"&&S&&S.fs&&FSOK&&!document.fullscreenElement)fsReq()},true);
+function fsPaint(){const b=document.getElementById("fsBtn");document.documentElement.classList.toggle("fs",!!document.fullscreenElement);if(!b)return;b.style.display=FSOK?"":"none";b.innerHTML=(document.fullscreenElement?FSI_OFF:FSI_ON)+"<span>Full screen</span>"}
+function fsToggle(){try{if(document.fullscreenElement){S.fs=0;save();fsNoRe=1;document.exitFullscreen()}else{S.fs=1;save();fsReq()}}catch(e){}setTimeout(fsPaint,150)}
+document.addEventListener("fullscreenchange",()=>{if(!document.fullscreenElement)fsNoRe=1;fsPaint()});
+/* re-enter only once per opening (the system shows its own "exit full screen" notice each time) */
+document.addEventListener("click",()=>{if(!fsAuto&&!fsNoRe&&typeof S!=="undefined"&&S&&S.fs&&FSOK&&!document.fullscreenElement){fsAuto=1;fsReq()}},true);
+/* the keyboard does not resize the page in full screen: keep the typing field visible */
+(function(){const vv=window.visualViewport;if(!vv)return;const upd=()=>{const kb=Math.max(0,Math.round(innerHeight-vv.height-vv.offsetTop));document.documentElement.style.setProperty("--kb",kb+"px");document.documentElement.classList.toggle("kb",kb>80&&!!document.fullscreenElement)};
+vv.addEventListener("resize",()=>{upd();const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&document.fullscreenElement)setTimeout(()=>a.scrollIntoView({block:"center",behavior:"smooth"}),120)});
+document.addEventListener("focusin",e=>{if(document.fullscreenElement&&/INPUT|TEXTAREA/.test(e.target.tagName))setTimeout(()=>{upd();e.target.scrollIntoView({block:"center",behavior:"smooth"})},350)})})();
 setTimeout(fsPaint,0);
 
 /* ---- timer bebas ---- */
