@@ -742,6 +742,8 @@ html.fs.kb body{padding-bottom:var(--kb)}html.kb .bottom-nav{display:none!import
 .stile{padding:4px 6px;gap:5px}.stile .stx b{font-size:.7rem}.stile .stx small{font-size:.6rem}
 .hic{display:inline-flex;vertical-align:-3px}.hic .ei{width:17px;height:17px}.plan-item .pic{display:inline-flex}.plan-item .pic .ei{width:20px;height:20px;color:var(--i4)}
 body.psess #viewContainer{padding-top:34px}
+.vslim{font-size:.8rem;color:var(--muted);margin:2px 2px 8px;display:flex;align-items:center;gap:6px}.vslim b{color:var(--text)}.vslim .hic{display:inline-flex}.vslim .hic .ei{width:15px;height:15px}body.studio .vslim .xin{display:none}
+body.studio .vslim{visibility:hidden;height:30px;margin:0;overflow:hidden}
 /* ===== Memphis Pop (ported from user-liked design, no glyph decorations) ===== */
 /* ===== Memphis Pop refresh: bold, colorful and playful ===== */
 :root{
@@ -2591,9 +2593,9 @@ const pathPct=()=>pathPctOf(MODS());
 function curPos(){const M=MODS();if(!M.length)return null;const st=(S.fm||0)%M.length;for(let k=0;k<M.length;k++){const mi=(st+k)%M.length;for(let s=0;s<M[mi].steps.length;s++)if(!sd(M[mi],s))return{m:mi,s}}return null}
 function nextPos(p){const M=MODS();let m=p.m,s=p.s;for(let n=0;n<M.length*14;n++){s++;if(s>=M[m].steps.length){s=0;m=(m+1)%M.length}if(!sd(M[m],s))return{m,s}}return null}
 const remMin=()=>Math.round(MODS().reduce((a,m)=>a+m.steps.reduce((b,k,s)=>b+(sd(m,s)?0:STEPDEF[k].min),0),0)*1.15);
-function dictLines(m){let c=m.dlg.filter(l=>{const n=l[1].split(/\s+/).length;return n>=5&&n<=11&&!/\d/.test(l[1])});
-  if(c.length<4)c=c.concat(m.phr.filter(p=>{const n=p[2].split(/\s+/).length;return n>=5&&n<=11&&!/\d/.test(p[2])&&!c.some(l=>l[1]===p[2])}).map(p=>["A",p[2],p[3]]));
-  if(c.length<=4)return c;const o=[];for(let i=0;i<4;i++)o.push(c[Math.floor(i*c.length/4)]);return o}
+function dictLines(m){const ok=(t,lo,hi)=>{const n=String(t||"").split(/\s+/).length;return n>=lo&&n<=hi&&!/\d/.test(t)};const seen={};let c=[];const add=(t,g)=>{if(t&&!seen[t]){seen[t]=1;c.push(["A",t,g||""])}};
+  (m.dlg||[]).filter(l=>ok(l[1],4,13)).forEach(l=>add(l[1],l[2]));(m.phr||[]).filter(p=>ok(p[2],5,12)).forEach(p=>add(p[2],p[3]));((m.rd&&m.rd.s)||[]).filter(l=>ok(l[0],5,13)).forEach(l=>add(l[0],l[1]));
+  if(c.length<=10)return c;const o=[];for(let i=0;i<10;i++)o.push(c[Math.floor(i*c.length/10)]);return o}
 function ordLines(m){let c=m.phr.filter(p=>p[2].split(/\s+/).length>=5).map(p=>[p[2],p[3]]);
   if(c.length<5)c=c.concat(m.dlg.filter(l=>{const n=l[1].split(/\s+/).length;return n>=5&&n<=9&&!c.some(x=>x[0]===l[1])}).map(l=>[l[1],l[2]]));return c.slice(0,5)}
 function itemsOf(m,kind){const i=MODS().indexOf(m),s_=(i>=0?"Module "+(i+1)+" · ":"")+m.t;return itemsRaw(m,kind).map(q=>(q._s=s_,q))}
@@ -2758,6 +2760,7 @@ function step(){
       +(ok?card(`<b>Scenario complete ✅</b><div class="mt-8">${btn(last?"Done ✓":"Next ▶",()=>finishStep(1),"btn-primary")}</div>`):"")}
   else if(k==="rev")body=qs("Final check");
   else if(k==="voc")body=vocStep(m);
+  if(k==="voc")return `<div class="vslim">${xin(()=>go(U.from==="jalur"?"jalur":"home"))}<span class="hic">${stepIco(k)}</span> <b>${esc(T.n)}</b> · Step ${s+1}/${m.steps.length} · Module ${U.m+1}</div>`+body;
   return head+body}
 
 /* ---- Review ---- */
@@ -2873,7 +2876,7 @@ function vModule(d){
   const w=d.write;
   if(w&&str(w.prompt)&&str(w.example)){const ex=T(w.example).replace(/[’‘]/g,"'"),ch=[];(Array.isArray(w.checks)?w.checks:[]).slice(0,3).forEach(c=>{if(!c||!str(c.pattern)||!str(c.label)||c.pattern.length>160)return;const mn=Math.max(1,Math.min(4,+c.min||1));let n=-1;try{n=(ex.match(new RegExp(c.pattern,"gi"))||[]).length}catch(e){}if(n>=mn)ch.push([c.pattern,T(c.label),mn])});
     m.wr={p:T(w.prompt),min:Math.max(15,Math.min(+w.min||30,Math.floor(wc(ex)*.9))),ch,ex:T(w.example)}}else E.push("write needs prompt and example");
-  if(m.dlg.length&&dictLines(m).length<3)E.push("the dialogue has too few lines of 5-11 words without digits for dictation");
+  if(m.dlg.length&&dictLines(m).length<3)E.push("the dialogue has too few lines of 4-13 words without digits for dictation");
   if(m.phr.length&&ordLines(m).length<4)E.push("too few example sentences that are long enough");
   return{errs:E,mod:m}}
 function modPrompt(c,i,err){const m=c.mods[i],prev=c.mods.slice(0,i).map(x=>x.focus).filter(Boolean);
@@ -3766,7 +3769,7 @@ function bpop(txt,big){try{const o=document.querySelector(".bpop");if(o)o.remove
 function pracSess(){if(V==="step"||V==="review")return null;
   if(["reading","listening","grammar","shadowing"].includes(V)&&U.open)return V;
   if(V==="exam"&&(U.open||U.qs))return "quiz";
-  if(V==="vocab"&&U.vl)return "vocab review";
+  if(V==="vocab"&&(U.vl||U.vgo))return "vocab review";
   if(V==="speaking"&&U.sp&&!U.sp.over)return "speaking";
   return null}
 function studioSync(){try{const ps=pracSess(),on=V==="step"||V==="review"||!!ps;document.body.classList.toggle("studio",on);document.body.classList.toggle("psess",!!ps);let b=document.getElementById("studioBar");
@@ -3791,8 +3794,8 @@ document.addEventListener("fullscreenchange",()=>{if(!document.fullscreenElement
 document.addEventListener("click",()=>{if(!fsAuto&&!fsNoRe&&typeof S!=="undefined"&&S&&S.fs&&FSOK&&!document.fullscreenElement){fsAuto=1;fsReq()}},true);
 /* the keyboard does not resize the page in full screen: keep the typing field visible */
 (function(){const vv=window.visualViewport;if(!vv)return;const upd=()=>{const kb=Math.max(0,Math.round(innerHeight-vv.height-vv.offsetTop));document.documentElement.style.setProperty("--kb",kb+"px");document.documentElement.classList.toggle("kb",kb>80&&!!document.fullscreenElement)};
-vv.addEventListener("resize",()=>{upd();const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&document.fullscreenElement)setTimeout(()=>a.scrollIntoView({block:"center",behavior:"smooth"}),120)});
-document.addEventListener("focusin",e=>{if(document.fullscreenElement&&/INPUT|TEXTAREA/.test(e.target.tagName))setTimeout(()=>{upd();e.target.scrollIntoView({block:"center",behavior:"smooth"})},350)})})();
+vv.addEventListener("resize",()=>{upd();const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&document.fullscreenElement)setTimeout(()=>a.scrollIntoView({block:"nearest",behavior:"smooth"}),120)});
+document.addEventListener("focusin",e=>{if(document.fullscreenElement&&/INPUT|TEXTAREA/.test(e.target.tagName))setTimeout(()=>{upd();e.target.scrollIntoView({block:"nearest",behavior:"smooth"})},350)})})();
 setTimeout(fsPaint,0);
 
 /* ---- timer bebas ---- */
