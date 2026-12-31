@@ -717,6 +717,24 @@ body.studio .xin{display:none!important}body.studio #viewContainer>.hero:first-c
 html.fs .main{padding-top:10px!important}html.fs #studioBar,html.fs .mobile-bar{top:8px!important}.bottom-nav{padding-bottom:env(safe-area-inset-bottom)}
 .sidebar-footer .btn-row .btn{white-space:nowrap;padding-left:8px;padding-right:8px;gap:5px}#fsBtn{display:flex;align-items:center;justify-content:center;gap:6px;line-height:1.2}#fsBtn .ei{display:inline-flex}
 html.fs.kb body{padding-bottom:var(--kb)}html.kb .bottom-nav{display:none!important}html.fs.kb .main{padding-bottom:calc(var(--kb) + 20px)!important}
+
+.sgrid{display:grid;grid-template-columns:1fr 1fr;gap:5px 10px;margin:8px 0}
+.stile{display:flex;align-items:center;gap:6px;padding:4px 8px;border:1px solid var(--border);border-radius:10px;background:var(--surface);cursor:pointer;min-width:0;position:relative}
+.stile:nth-child(odd):not(.wide):not(:has(+ .wide))::after{content:"";position:absolute;right:-10px;top:50%;width:10px;border-top:2px dotted var(--border)}
+.stile.wide{grid-column:1/-1}
+.stile .sic{display:flex;align-items:center;justify-content:center;flex:none;color:var(--i4)}
+.stile .sic .ei{width:20px;height:20px}
+.stile .stx{display:flex;flex-direction:column;min-width:0;flex:1}
+.stile .stx b{font-size:.76rem;line-height:1.15;font-weight:800}
+.stile .stx small{font-size:.64rem;color:var(--muted);line-height:1.15;margin-top:1px}
+.stile .stag{font-size:.58rem;font-weight:800;padding:2px 6px;border-radius:999px;background:var(--surface-2);color:var(--muted);flex:none;display:inline-flex;align-items:center;gap:2px;white-space:nowrap}
+.stile .stag .ei{width:9px;height:9px}
+.stile.done .stag{background:var(--success-soft);color:var(--success)}
+.stile.done .sic{color:var(--success)}
+.stile.now{border-color:var(--i4);background:var(--t4)}.stile.now .stag{background:var(--i4);color:#fff}
+.stile.lock{opacity:.55;cursor:default}
+.stile .stag.ic{padding:3px}.stile .stag.ic .ei{width:11px;height:11px}
+.stile .stx b,.stile .stx small{white-space:nowrap}.stile .stx b{font-size:.74rem}.stile .stx small{font-size:.62rem}.stile .sic .ei{width:18px;height:18px}.stile .stag[hidden]{display:none}
 /* ===== Memphis Pop (ported from user-liked design, no glyph decorations) ===== */
 /* ===== Memphis Pop refresh: bold, colorful and playful ===== */
 :root{
@@ -2405,9 +2423,9 @@ const STEPDEF={
   role:{n:"Roleplay with AI",min:7,pass:1,ic:"🎭",it:"",how:"Chat through the scenario and use this module's target phrases."},
   wr:{n:"Free writing",min:6,pass:1,ic:"📝",it:"",how:"Write in your own words. The requirements are checked automatically."},
   voc:{n:"Word review",min:5,pass:1,ic:"🔤",it:"",how:"Review this module's key words. Words you miss go to your Mistake Book."},
-  rev:{n:"Final check",min:4,pass:.5,ic:"✅",it:"",how:"6 mixed questions: older mistakes plus the core of this module."}};
-const DEFSTEPS=["dlg","phr","dict","fill","ord","tr","wr","rev","voc"];
-const AISTEPS=["dlg","phr","dict","read","fill","ord","tr","retell","role","wr","rev","voc"];
+  rev:{n:"Module wrap-up",min:5,pass:.6,ic:"✅",it:"",how:"A short exam: 8 mixed questions with older mistakes plus the core of this module."}};
+const DEFSTEPS=["dlg","phr","voc","dict","fill","ord","tr","wr","rev"];
+const AISTEPS=["dlg","phr","voc","dict","read","fill","ord","tr","retell","role","wr","rev"];
 const EV=EV_RAW.trim().split(/^#/m).filter(Boolean).map(b=>{
   const L=b.trim().split("\n"),[id,lv,t,goal]=L[0].split("|"),m={id,lv,t,goal,g:"",dlg:[],phr:[],cq:[],fill:[],tr:[],wr:null,steps:DEFSTEPS.slice(),ready:true};
   L.slice(1).forEach(l=>{const k=l[0],v=l.slice(2).trim();
@@ -2429,7 +2447,9 @@ function nav(v,u){V=v;U=u||{};stopVoice();$("#sidebar").classList.remove("open")
 
 /* ---- mode and active path: progress of Built-in and AI paths is stored separately (S.ps is keyed by module id) ---- */
 const curCourse=()=>S.mode==="ai"?(S.courses||[]).find(c=>c.id===S.path)||null:null;
-const MODS=()=>{(S.courses||[]).forEach(c=>c.mods.forEach(m=>{if(m.steps&&m.steps.indexOf("voc")<0)m.steps.push("voc")}));const c=curCourse(),ms=c?c.mods:(S.mode==="ai"?[]:EV);ms.forEach(m=>{if(m.steps&&m.steps.indexOf("voc")<0)m.steps.push("voc")});return ms};
+const migSteps=m=>{if(!m.steps)return false;const o=m.steps,w=o.filter(k=>k!=="voc");{const pi=w.indexOf("phr"),ri=w.indexOf("rev");w.splice(pi>=0?pi+1:ri>=0?ri:w.length,0,"voc")}if(w.length===o.length&&w.every((k,i)=>k===o[i]))return false;
+  const ps=S.ps[m.id];if(ps){const np={};o.forEach((k,i)=>{if(ps[i])np[w.indexOf(k)]=ps[i]});S.ps[m.id]=np}m.steps=w;return true};
+const MODS=()=>{let ch=false;(S.courses||[]).forEach(c=>c.mods.forEach(m=>{if(migSteps(m))ch=true}));const c=curCourse(),ms=c?c.mods:(S.mode==="ai"?[]:EV);ms.forEach(m=>{if(migSteps(m))ch=true});if(ch)try{save()}catch(e){}return ms};
 const aiEmpty=()=>S.mode==="ai"&&!curCourse();
 const pathName=()=>{const c=curCourse();return c?"AI Path · "+c.topic+" ("+c.lv+")":S.mode==="ai"?"AI Path":"Built-in Path"};
 function setMode(m){
@@ -2585,7 +2605,7 @@ function itemsRaw(m,kind){const id=m.id;
 function revItems(m){
   const old=Object.keys(S.mem).filter(k=>S.mem[k].last!==today()&&(S.mem[k].due<=today()||S.mem[k].box<3)).sort((a,b)=>S.mem[a].box-S.mem[b].box||(S.mem[a].due<S.mem[b].due?-1:1)).slice(0,3).map(k=>{const q=Object.assign({},S.mem[k].q,{_k:k,_old:1,_lbl:srcLabel(k)});const c=q.c||ctxFor(k);if(c)q.c=c;return q});
   const pool=shuffle(itemsOf(m,"f").concat(itemsOf(m,"t"),itemsOf(m,"c"))).filter(q=>!old.some(o=>o._k===q._k)).map(q=>q.cc?Object.assign({},q,{c:q.cc}):q);
-  return old.concat(pool.slice(0,6-old.length))}
+  return old.concat(pool.slice(0,8-old.length))}
 const mkItems=(m,s)=>m.steps[s]==="rev"?revItems(m):itemsOf(m,ST(m,s).it);
 const ST=(m,s)=>STEPDEF[m.steps[s]];
 function modStat(m){if(!m.ready)return{n:1,trained:0,mastered:0};const ks=[].concat(...["c","r","p","d","f","o","t"].map(k=>itemsOf(m,k).map(q=>q._k)));
@@ -2629,7 +2649,7 @@ function jalur(){
   const M=MODS(),pos=curPos(),c=curCourse();
   const tot=M.reduce((a,m)=>a+m.steps.reduce((b,k)=>b+STEPDEF[k].min,0),0);
   const can=card(`<h3 style="cursor:pointer" ${act(()=>{U.can=!U.can;render()})}>🏁 I can now… ${U.can?"▾":"▸"}</h3>`+(U.can?M.map((m,i)=>`<div class="sentence-block" style="${stepsDone(i)===m.steps.length?"":"opacity:.55"}">${stepsDone(i)===m.steps.length?"✅":"⬜"} ${esc(m.goal)}</div>`).join(""):'<p class="muted">The goals you unlock as you finish each module.</p>'));
-  return hero(c?"AI Path · "+c.lv:"Your Built-in Path",c?esc(c.topic):"A2 → B1 · Everyday English",`${M.length} modules · ~${tot} min in total. Tap a step number to open it.`+(c?" Modules are generated by AI when you reach them.":""),`<div class="progress-track"><div class="progress-fill" style="width:${pathPct()}%"></div></div>`)
+  return hero(c?"AI Path · "+c.lv:"Your Built-in Path",c?esc(c.topic):"A2 → B1 · Everyday English",`${M.length} modules · ~${tot} min in total. Tap an unlocked step to open it.`+(c?" Modules are generated by AI when you reach them.":""),`<div class="progress-track"><div class="progress-fill" style="width:${pathPct()}%"></div></div>`)
   +(()=>{const f=U.fold||{};const doneN=M.filter((m,i)=>stepsDone(i)===m.steps.length&&!(pos&&pos.m===i)).length,cp=pos?pos.m:M.length;
     const hideDone=!f.d&&doneN>2,hideLate=!f.l&&M.length-cp>5;
     const vis=i=>{const dn=stepsDone(i)===M[i].steps.length&&!(pos&&pos.m===i);if(hideDone&&dn)return 0;if(hideLate&&pos&&i>cp+3)return 0;return 1};
@@ -2640,9 +2660,14 @@ function modCard(m,i){const M=MODS(),pos=curPos();{const st=modStat(m),dn=stepsD
     const hd=`<div class="mrow" ${act(()=>{U.mx=U.mx||{};U.mx[i]=!open;render()})}><span class="mnum ${dn===n?"ok":cur?"now":""}">${dn===n?"✓":i+1}</span><div class="mt"><b>${esc(m.t)}</b><span class="muted">${m.lv} · ${dn}/${n} steps${cur?" · up next":""}${!m.ready?" · not generated":""}</span></div><span class="mchev">${open?"▾":"▸"}</span></div>`;
     if(!open)return `<div class="card mcard">${hd}</div>`;
     return card(hd+`<div class="btn-row mt-8"><span class="badge badge-primary">${m.lv}</span><span class="badge">Module ${i+1}</span>${cur?'<span class="badge badge-warn">Up next</span>':""}${!m.ready?'<span class="badge">Not generated yet</span>':""}${dn===n?'<span class="badge badge-success">All steps done</span>':""}</div><div class="muted mt-8">${esc(m.goal)}</div>${m.ready?"":`<div class="muted">Focus: ${esc(m.focus||"")}</div>`}
-    <div class="dots">${m.steps.map((k,s)=>`<span class="dot ${stepDone(i,s)?"done":cur&&pos.s===s?"now":""}" title="${esc(STEPDEF[k].n)}" ${act(()=>openFrom(i,s))}>${s+1}</span>`).join("")}</div>
-    <div class="bar2"><i class="b1" style="width:${pt}%"></i><i class="b2" style="width:${pm}%"></i></div><div class="muted mt-8">Mastered ${pm}% · tried ${pt}%. Mastery grows through reviews on later days.</div>
+    <div class="sgrid">${m.steps.map((k,s2)=>{const d=stepDone(i,s2),fu=m.steps.findIndex((_,j)=>!stepDone(i,j)),nx=s2===fu,ok=d||s2<=fu,T=STEPDEF[k],tag=nx&&cur?"Up next":"";
+      return `<div class="stile ${d?"done":""} ${nx&&cur?"now":""} ${ok?"":"lock"}" ${ok?act(()=>{if(d)runTask({t:"step",m:i,s:s2},[],"jalur");else{S.fm=i;save();openFrom(i,s2)}}):""}><span class="sic">${stepIco(k)}</span><span class="stx"><b>${s2+1}. ${esc(STEPSH[k]||T.n)}</b><small>${esc(STEPSUB[k]||"")}</small></span><span class="stag ${d||!ok?"ic":""}" ${tag||d||!ok?"":"hidden"}>${d?stepIco("check"):!ok?stepIco("lock"):esc(tag)}</span></div>`}).join("")}</div>
+    <div class="bar2"><i class="b1" style="width:${pt}%"></i><i class="b2" style="width:${pm}%"></i></div><div class="muted mt-8">Mastered ${pm}% · tried ${pt}%</div>
     <div class="btn-row mt-8">${btn(dn===n?"Start over":"Continue from here",()=>{S.fm=i;save();openFrom(i,dn===n?0:m.steps.findIndex((_,s)=>!stepDone(i,s)))},"btn-primary btn-sm")}${m.ready?btn(U.gn===i?"Hide notes":"Grammar notes",()=>{U.gn=U.gn===i?-1:i;render()},"btn-sm"):""}</div>${U.gn===i&&m.ready?`<div class="sentence-block mt-8">${md(m.g)}</div>`:""}`)}}
+
+const STEPSUB={dlg:"Dialog",phr:"Frasa baru",voc:"Kosakata",dict:"Dikte",read:"Membaca",fill:"Lengkapi",ord:"Susun kalimat",tr:"Ke Inggris",retell:"Ceritakan ulang",role:"Simulasi",wr:"Menulis",rev:"Ujian & evaluasi"},STEPSH={dlg:"Dialogue",phr:"Phrases",voc:"Vocab",dict:"Dictation",read:"Reading",fill:"Fill-in",ord:"Order",tr:"Translate",retell:"Retell",role:"Roleplay",wr:"Writing",rev:"Module Wrap-up"};
+const SI={dlg:'<path d="M4 5h16v10H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',phr:'<path d="M5 4h14v16l-7-4-7 4z"/>',voc:'<path d="M4 6a2 2 0 0 1 2-2h12v14H6a2 2 0 0 0-2 2z"/><path d="M8 8h6M8 11h4"/>',dict:'<rect x="3" y="7" width="18" height="11" rx="2"/><path d="M7 11h.01M11 11h.01M15 11h.01M8 15h8"/>',read:'<path d="M3 5h7a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H3zM21 5h-7a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h7z"/>',fill:'<path d="M4 18h16M6 12h4M14 12h4"/><path d="M11 6l2 2-4 4H7v-2z"/>',ord:'<rect x="3" y="4" width="8" height="6" rx="1.5"/><rect x="13" y="4" width="8" height="6" rx="1.5"/><rect x="3" y="14" width="12" height="6" rx="1.5"/>',tr:'<path d="M4 8h13l-3-3M20 16H7l3 3"/>',retell:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',role:'<circle cx="9" cy="9" r="3"/><path d="M3 20a6 6 0 0 1 12 0M16 6h5v6h-3l-2 2z"/>',wr:'<path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M13 8l3 3"/>',rev:'<path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.3 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/>',check:'<path d="M5 12l4 4 10-10"/>',lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'};
+const stepIco=k=>`<i class="ei" aria-hidden="true"><svg viewBox="0 0 24 24">${SI[k]||""}</svg></i>`;
 
 /* ---- Step ---- */
 const wrCfg=(m,k)=>k==="retell"?m.rt:m.wr;
@@ -2719,7 +2744,7 @@ function step(){
     body=card(`<h3>Scenario</h3><p>${esc(rp.scene)}</p><p class="muted">You're talking with: ${esc(rp.role)}. Reply at least 5 times and use at least 2 target phrases. Start a message with HELP: if you get stuck (AI answers in Indonesian).</p><div>${used.map(x=>`<span class="badge ${x[1]?"badge-success":"badge-warn"}">${x[1]?"✓":"○"} ${esc(x[0])}</span>`).join(" ")}</div>`)
       +(S.key?card(`<div class="spd-row">${window.speechSynthesis||1?spdBtn():""}</div><div class="chat-box" id="chat">${msgs.map(x=>{const main=x.text.split("✏️")[0],f=x.fx;return `<div class="msg ${x.role==="user"?"msg-user":"msg-ai"}">${esc(main)}${f&&f.c?`<div class="msg-feedback">✏️ <b>${esc(f.c)}</b>${f.w?`<br><span>${esc(f.w)}</span>`:""}</div>`:f&&f.ok?`<div class="msg-feedback ok">✓ Sounds natural</div>`:""}${x.role==="model"?" "+spk(main):""}</div>`}).join("")}${U.busy?'<div class="msg msg-ai">…</div>':""}</div><textarea id="rpi" rows="2" placeholder="Reply in English" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();ACT[${ACT.push(send)-1}]()}"></textarea><div class="btn-row mt-8">${btn("Send",send,"btn-primary")}<span class="muted">${users.length} replies · ${nu}/${rp.targets.length} target phrases used</span></div>`):noKey())
       +(ok?card(`<b>Scenario complete ✅</b><div class="mt-8">${btn(last?"Done ✓":"Next ▶",()=>finishStep(1),"btn-primary")}</div>`):"")}
-  else if(k==="rev")body=qs("Final check: mixed questions");
+  else if(k==="rev")body=qs("Module wrap-up: mixed questions");
   else if(k==="voc")body=vocStep(m);
   return head+body}
 
