@@ -747,6 +747,7 @@ body.studio .vslim{visibility:hidden;height:30px;margin:0;overflow:hidden}
 .plan-item .pic .ei{width:17px;height:17px;color:var(--i4)}.plan-item .pic svg:not(.fi){stroke-width:1.9}
 .stile .stx small{white-space:normal}
 .rm-lv{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 2px}.rm-lv .chip{padding:5px 12px;font-size:.8rem}.rm-band{margin:2px 2px 10px;font-size:.78rem}.nav-item[data-view="roadmap"]{display:none!important}
+.lvh{display:flex;align-items:center;gap:10px;margin:16px 2px 8px;cursor:pointer}.lvh b{font-size:1rem}.lvh .muted{flex:1;font-size:.78rem}
 /* ===== Memphis Pop (ported from user-liked design, no glyph decorations) ===== */
 /* ===== Memphis Pop refresh: bold, colorful and playful ===== */
 :root{
@@ -910,7 +911,7 @@ input[type="text"],input[type="password"],textarea,select{background:var(--surfa
 
     <div class="nav-section">Learn</div>
     <button class="nav-item active" data-view="home" onclick="go('home')">🏠 Today</button>
-    <button class="nav-item" data-view="jalur" onclick="go('jalur')">🧭 <span id="navPathLbl">Built-in Path</span> <span class="nav-badge" id="navPathPct">0%</span></button>
+    <button class="nav-item" data-view="jalur" onclick="go('jalur')">🧭 <span id="navPathLbl">Roadmap Path</span> <span class="nav-badge" id="navPathPct">0%</span></button>
     <button class="nav-item" data-view="errbook" onclick="go('errbook')">📕 Mistake Book <span class="nav-badge" id="navErrCount">0</span></button>
 
     <div class="nav-section">Free Practice</div>
@@ -924,11 +925,10 @@ input[type="text"],input[type="password"],textarea,select{background:var(--surfa
     <button class="nav-item" data-view="writing" onclick="go('writing', this)">✍️ Writing & Diary</button>
     <button class="nav-item" data-view="exam" onclick="go('exam', this)">📝 Quiz & Simulation</button>
 
-    <div class="nav-section">Legacy</div>
-    <button class="nav-item" data-view="roadmap" onclick="go('roadmap', this)">🗺️ Roadmap A0–C2 <span class="nav-badge" id="navRoadmapPct">0%</span></button>
+    <span style="display:none"><button class="nav-item" data-view="roadmap" onclick="go('roadmap', this)"><span id="navRoadmapPct">0%</span></button></span>
 
     <div class="sidebar-footer">
-      <div class="mode-switch" title="Switch between the built-in path and AI-generated paths"><button id="mdB" onclick="setMode('builtin')">📚 Built-in</button><button id="mdA" onclick="setMode('ai')">✨ With AI</button></div>
+      <div class="mode-switch" title="Switch between Roadmap Path and My Path"><button id="mdB" onclick="setMode('builtin')">🗺️ Roadmap</button><button id="mdA" onclick="setMode('ai')">✨ My Path</button></div>
       <div class="btn-row" style="margin-top:6px;">
         <button class="btn btn-sm" style="flex:1;" onclick="toggleTheme()">🌓 Theme</button>
         <button class="btn btn-sm" style="flex:1;" onclick="go('settings', null)">⚙️ Settings</button>
@@ -1870,7 +1870,7 @@ function saveName(v){S.uname=String(v||"").trim().slice(0,24);S.nameSkip=1;save(
 function render(){ACT=[];paintBrand();$("#viewContainer").innerHTML=VIEWS[V]();
   document.querySelectorAll(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.view===(NAVV[V]||V)));
   $("#navRoadmapPct").textContent=Math.round(Object.keys(S.done).length/CUR.length*100)+"%";$("#navDueCount").textContent=due().length;
-  $("#navPathPct").textContent=pathPct()+"%";$("#navPathLbl").textContent=S.mode==="ai"?"AI Path":"Built-in Path";$("#mdB").classList.toggle("active",S.mode!=="ai");$("#mdA").classList.toggle("active",S.mode==="ai");$("#navErrCount").textContent=dueKeys().length;
+  $("#navPathPct").textContent=pathPct()+"%";$("#navPathLbl").textContent=S.mode==="ai"?"My Path":"Roadmap Path";$("#mdB").classList.toggle("active",S.mode!=="ai");$("#mdA").classList.toggle("active",S.mode==="ai");$("#navErrCount").textContent=dueKeys().length;
   if(V==="target"||(V==="home"&&U.ht==="target"))tgUpd();uiPost();
   const c=$("#chat");if(c)c.scrollTop=c.scrollHeight;
   if((V==="step"||V==="review")&&U.a&&Object.keys(U.a).length&&!(window.matchMedia&&matchMedia("(pointer: coarse)").matches)){const f=document.querySelector("#viewContainer input[type=text]:not([disabled])");if(f){f.scrollIntoView({block:"center"});f.focus({preventScroll:true})}}}
@@ -1981,7 +1981,7 @@ const CUR=RAW.trim().split(/^#/m).filter(Boolean).map((b,i)=>{const L=b.trim().s
   const r=LESSONS.find(x=>x.id===ref);if(r){u.g=r.ex;u.q=r.q.filter(q=>q.t!=="w")}return u});
 CUR.forEach(u=>DAYS.push([u.t,u.goal,"a natural conversation partner. The learner's mission: "+u.mission,u.dlg,u.dlg.filter(l=>l[0]==="B").map(l=>[l[2],l[1]])]));
 CUR.forEach(u=>u.words.forEach(w=>{if(!WORDS.some(x=>x[0]===w[0]))WORDS.unshift([w[0],w[1],""])}));
-const LV=["A0","A1","A2","B1","B2","C1","C2"];
+const LV=["Pre-A1","A1","A2","B1","B2","C1","C2"];
 const first=lv=>CUR.findIndex(u=>u.lv===lv);
 const curDay=()=>{const s=first(S.start||"A0");let i=CUR.findIndex((u,n)=>n>=s&&!S.done[n]);if(i<0)i=CUR.findIndex((u,n)=>!S.done[n]);return i<0?CUR.length-1:i};
 const open_=i=>S.done[i]||i<=curDay();
@@ -2452,7 +2452,7 @@ const EV=EV_RAW.trim().split(/^#/m).filter(Boolean).map(b=>{
     else if(k==="F"||k==="T"){const p=v.split("|"),r=[p[0],p[1].split(" ;; ").join("|"),p[2]||""];(k==="F"?m.fill:m.tr).push(r)}
     else if(k==="W"){const p=v.split(" ## ");m.wr={p:p[0],min:+p[1],ch:p[2].split(" ;; ").map(c=>{const x=c.split("@@");return[x[0],x[1],+(x[2]||1)]}),ex:p[3]||""}}});
   return m});
-const SRCN={grammar:"Grammar",exam:"Quiz",reading:"Reading",listening:"Listening",modul:"Roadmap A0-C2",speaking:"Speaking",writing:"Writing",step:"Path",review:"Review",placement:"Placement"};
+const SRCN={grammar:"Grammar",exam:"Quiz",reading:"Reading",listening:"Listening",modul:"Roadmap Path",speaking:"Speaking",writing:"Writing",step:"Path",review:"Review",placement:"Placement"};
 const NAVV={step:"home",review:"home",modul:"roadmap",kursus:"jalur"};
 const IV=[1,2,4,8,16,32];
 const addDays=n=>{const d=new Date();d.setDate(d.getDate()+n);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
@@ -2465,7 +2465,7 @@ function nav(v,u){V=v;U=u||{};stopVoice();$("#sidebar").classList.remove("open")
 let RMC=null;
 function rmCourses(){if(RMC)return RMC;RMC=RM_LV.map(([id,lv,band,nm])=>({id:"rm_"+id,lv,topic:band+(nm&&nm!==band?" · "+nm:""),band,rm:1,mods:RM_U.filter(u=>u[0]===id).map(u=>{const mid="rm_"+u[0]+"_"+u[1],m={id:mid,lv,t:u[2],goal:u[3],focus:u[4],scn:u[5],steps:AISTEPS.slice(),ready:false},st=RM_ST[u[0]+"_"+u[1]];
     if(st){const v=vModule(st);Object.assign(m,v.mod,{ready:true})}else if(S.rmg&&S.rmg[mid])Object.assign(m,S.rmg[mid],{ready:true});return m})}));return RMC}
-const rmStart=()=>{const a=String(S.start||"A0").replace("-","");return a==="A0"?"PreA1":a};
+const rmStart=()=>{const a=String(S.start||"A0").replace("-","");return a==="A0"||a==="Pre-A1"?"PreA1":a};
 const rmCur=()=>{const cs=rmCourses();return cs.find(c=>c.id==="rm_"+(S.rml||rmStart()))||cs[0]};
 const curCourse=()=>S.mode==="ai"?(S.courses||[]).find(c=>c.id===S.path)||null:rmCur();
 const STORD=["dlg","phr","read","voc","dict","fill","ord","tr","retell","role","wr","rev"];
@@ -2474,7 +2474,7 @@ const migSteps=m=>{if(!m.steps)return false;const o=m.steps.slice();if(o.indexOf
   const ps=S.ps[m.id];if(ps){const np={};m.steps.forEach((k,i)=>{if(ps[i])np[w.indexOf(k)]=ps[i]});S.ps[m.id]=np}m.steps=w;return true};
 const MODS=()=>{let ch=false;(S.courses||[]).forEach(c=>c.mods.forEach(m=>{if(migSteps(m))ch=true}));const c=curCourse(),ms=c?c.mods:(S.mode==="ai"?[]:EV);ms.forEach(m=>{if(migSteps(m))ch=true});if(ch)try{save()}catch(e){}return ms};
 const aiEmpty=()=>S.mode==="ai"&&!curCourse();
-const pathName=()=>{const c=curCourse();return c?(c.rm?"Roadmap · "+c.lv:"AI Path · "+c.topic+" ("+c.lv+")"):"AI Path"};
+const pathName=()=>{const c=curCourse();return c?(c.rm?"Roadmap Path · "+c.lv:"My Path · "+c.topic+" ("+c.lv+")"):"My Path"};
 function setMode(m){
   if(m==="ai"){S.mode="ai";const ok=(S.courses||[]).some(c=>c.id===S.lastAI);S.path=ok?S.lastAI:((S.courses||[])[0]?S.courses[0].id:"b")}
   else{if(S.mode==="ai"&&S.path!=="b")S.lastAI=S.path;S.mode="builtin";S.path="b";S.fm=0}
@@ -2663,7 +2663,7 @@ function home(){
   if(aiEmpty())return kursus();
   const M=MODS(),mins=S.mins||15,tm=S.log[today()]||0,pos=curPos(),want=tm>=mins?10:Math.max(5,mins-tm),plan=buildPlan(want),[wm,wd]=weekMin(),gn=goalNow(),openN=openErr().length;
   const stats=`<div class="grid-4"><div class="card"><div class="stat-val">${wm}</div><div class="stat-lbl">minutes, last 7 days (est.)</div></div><div class="card"><div class="stat-val">${wd}/7</div><div class="stat-lbl">study days this week</div></div><div class="card"><div class="stat-val">${masteredN()}</div><div class="stat-lbl">items mastered (3 correct)</div></div><div class="card card-click" ${act(()=>go("errbook"))}><div class="stat-val">${openN}</div><div class="stat-lbl">open mistakes</div></div></div>`;
-  const hd=pos?hero("Today · "+pathName(),"Continue: "+esc(M[pos.m].t),`Module ${pos.m+1} of ${M.length} · step ${pos.s+1}: ${ST(M[pos.m],pos.s).n}. Unfinished steps are saved, so tomorrow you pick up right here.`,`<div class="progress-track"><div class="progress-fill" style="width:${pathPct()}%"></div></div>`):hero("Today · "+pathName(),"Path complete 🎉","Best next steps: review your cards and mistakes, write freely in Writing & Diary, or create a new AI path.");
+  const hd=pos?hero("Today · "+pathName(),"Continue: "+esc(M[pos.m].t),`Module ${pos.m+1} of ${M.length} · step ${pos.s+1}: ${ST(M[pos.m],pos.s).n}. Unfinished steps are saved, so tomorrow you pick up right here.`,`<div class="progress-track"><div class="progress-fill" style="width:${pathPct()}%"></div></div>`):hero("Today · "+pathName(),"Path complete 🎉","Best next steps: review your cards and mistakes, write freely in Writing & Diary, or add a new topic in My Path.");
   return todayTiles()+pathBar()+hd
   +card(`<h3>${tm>=mins?"Want more?":"Session plan"} <span class="badge">~ ${plan.reduce((a,t)=>a+t.min,0)} min</span></h3><p class="muted">Studied ${tm} min today · session length ${mins} min (change it in the Focus Timer).</p><div class="progress-track mb-12"><div class="progress-fill" style="width:${Math.min(100,tm/mins*100)}%"></div></div>`+(plan.length?plan.map(t=>t.t==="rev"?`<div class="plan-item"><span class="pic"><i class="ei" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3"/></svg></i></span><b>Review ${t.keys.length} due items</b><span class="muted">~ ${t.min} min</span></div>`:`<div class="plan-item"><span class="pic">${stepIco(M[t.m].steps[t.s])}</span><b>Module ${t.m+1} · ${ST(M[t.m],t.s).n}</b><span class="muted">~ ${t.min} min</span></div>`).join("")+`<div class="mt-8">${btn(DOORI(0)+"Enter studio",()=>startPlan(buildPlan(want)),"btn-primary")}</div><p class="muted mt-8">Stop any time. Steps you pass are saved.</p>`:`<p class="muted">Nothing is waiting. Try Writing & Diary or Live Speaking.</p>`))
   +(S.uname||S.nameSkip?"":card(`<h3>What's your name?</h3><p class="muted">Your name becomes the app title, for example <b>Dina's Lab</b>.</p><input type="text" id="nm" maxlength="24" placeholder="Your name" onkeydown="if(event.key==='Enter')saveName(this.value)"><div class="btn-row mt-8">${btn("Save",()=>saveName($("#nm").value),"btn-primary btn-sm")}${btn("Later",()=>{S.nameSkip=1;save();render()},"btn-sm")}</div>`))
@@ -2676,7 +2676,7 @@ function jalur(){
   const tot=M.reduce((a,m)=>a+m.steps.reduce((b,k)=>b+STEPDEF[k].min,0),0);
   const can=card(`<h3 style="cursor:pointer" ${act(()=>{U.can=!U.can;render()})}>🏁 I can now… ${U.can?"▾":"▸"}</h3>`+(U.can?M.map((m,i)=>`<div class="sentence-block" style="${stepsDone(i)===m.steps.length?"":"opacity:.55"}">${stepsDone(i)===m.steps.length?"✅":"⬜"} ${esc(m.goal)}</div>`).join(""):'<p class="muted">The goals you unlock as you finish each module.</p>'));
   const lvc=c.rm?`<div class="rm-lv">${RM_LV.map(([id,lv])=>`<button class="chip ${c.lv===lv?"on":""}" ${act(()=>{S.rml=id;S.fm=0;U.fold={};save();render()})}>${lv}</button>`).join("")}</div><div class="muted rm-band">${esc(c.topic)}</div>`:"";
-  return hero(c.rm?"Roadmap · "+c.lv:"AI Path · "+c.lv,esc(c.topic),`${M.length} modules · ~${tot} min in total. Tap an unlocked step to open it.`+(c.rm?(M.some(m=>!m.ready)?" Modules not written yet are generated by AI when you reach them.":""):" Modules are generated by AI when you reach them."),`<div class="progress-track"><div class="progress-fill" style="width:${pathPct()}%"></div></div>`)+lvc
+  return hero(c.rm?"Roadmap Path · "+c.lv:"My Path · "+c.lv,esc(c.topic),`${M.length} modules · ~${tot} min in total. Tap an unlocked step to open it.`+(c.rm?(M.some(m=>!m.ready)?" Modules not written yet are generated by AI when you reach them.":""):" Modules are generated by AI when you reach them."),`<div class="progress-track"><div class="progress-fill" style="width:${pathPct()}%"></div></div>`)+lvc
   +(()=>{const f=U.fold||{};const doneN=M.filter((m,i)=>stepsDone(i)===m.steps.length&&!(pos&&pos.m===i)).length,cp=pos?pos.m:M.length;
     const hideDone=!f.d&&doneN>2,hideLate=!f.l&&M.length-cp>5;
     const vis=i=>{if(S.mxo===S.path+":"+i)return 1;const dn=stepsDone(i)===M[i].steps.length&&!(pos&&pos.m===i);if(hideDone&&dn)return 0;if(hideLate&&pos&&i>cp+3)return 0;return 1};
@@ -2925,20 +2925,20 @@ async function makeModule(c,i,cb){
     err=v.errs.slice(0,8).join("; ");
     if(a===3)throw new Error("The AI has not produced a module that passes the checks yet ("+err+"). Try again, or enter a stronger model in the model field.")}}
 function kursus(){
-  U.lv=U.lv||"A2";U.n=U.n||8;const cs=S.courses||[],cur=curCourse();
+  U.lv=U.lv||"A2";if(U.lv==="A0")U.lv="Pre-A1";U.n=U.n||8;const cs=S.courses||[],cur=curCourse();
   const gen=async(c,i)=>{const mine=U;mine.busy=1;mine.msg="Preparing module "+(i+1)+"…";mine.err="";render();try{await makeModule(c,i,x=>{mine.msg=x;if(U===mine)render()});mine.msg="Module "+(i+1)+" is ready."}catch(e){mine.err=e.message}mine.busy=0;if(U===mine)render()};
-  const make=async()=>{const topic=(U.topic||"").trim();if(!topic)return alert("Enter a topic first.");const mine=U;mine.busy=1;mine.msg="Getting ready…";mine.err="";render();try{await createCourse(U.lv,topic,U.n,x=>{mine.msg=x;if(U===mine)render()});mine.msg="Your AI path is ready and now active.";mine.topic="";mine.knew=false}catch(e){mine.err=e.message}mine.busy=0;if(U===mine)render()};
+  const make=async()=>{const topic=(U.topic||"").trim();if(!topic)return alert("Enter a topic first.");const mine=U;mine.busy=1;mine.msg="Getting ready…";mine.err="";render();try{await createCourse(U.lv,topic,U.n,x=>{mine.msg=x;if(U===mine)render()});mine.msg="Your topic is ready and now active.";mine.topic="";mine.knew=false}catch(e){mine.err=e.message}mine.busy=0;if(U===mine)render()};
   const prog=c=>`${c.mods.filter(x=>x.ready).length}/${c.mods.length} modules generated · ${pathPctOf(c.mods)}% done`;
   const open=cs.length===0||U.knew||U.busy;
-  const panel=card(`<h3>Create a new AI path</h3>`+(S.key?`<label>Level</label><div class="chips mt-8">${LV.map(l=>`<button class="chip ${U.lv===l?"on":""}" ${act(()=>{U.lv=l;render()})}>${l}</button>`).join("")}</div>${U.lv==="C1"||U.lv==="C2"?'<p class="muted mt-8">Note: at C1 and C2 the AI is more likely to slip on nuance and idioms. Treat the result as a draft.</p>':""}<label class="mt-14" style="display:block">Topic</label>${topicDD("topic")}<label class="mt-14" style="display:block">Number of modules</label><div class="chips mt-8">${[6,8,10,12].map(n=>`<button class="chip ${U.n===n?"on":""}" ${act(()=>{U.n=n;render()})}>${n}</button>`).join("")}</div><div class="mt-14">${btn(U.busy?"⏳ "+esc(U.msg||"…"):"Create outline",make,"btn-primary")}</div><p class="muted mt-8">AI drafts only the outline first. Each module is generated when you reach it (about 20-60 seconds), which saves quota and lets it adapt.</p>`:noKey())
+  const panel=card(`<h3>New topic</h3>`+(S.key?`<label>Level</label><div class="chips mt-8">${LV.map(l=>`<button class="chip ${U.lv===l?"on":""}" ${act(()=>{U.lv=l;render()})}>${l}</button>`).join("")}</div>${U.lv==="C1"||U.lv==="C2"?'<p class="muted mt-8">Note: at C1 and C2 the AI is more likely to slip on nuance and idioms. Treat the result as a draft.</p>':""}<label class="mt-14" style="display:block">Topic</label>${topicDD("topic")}<label class="mt-14" style="display:block">Number of modules</label><div class="chips mt-8">${[6,8,10,12].map(n=>`<button class="chip ${U.n===n?"on":""}" ${act(()=>{U.n=n;render()})}>${n}</button>`).join("")}</div><div class="mt-14">${btn(U.busy?"⏳ "+esc(U.msg||"…"):"Create outline",make,"btn-primary")}</div><p class="muted mt-8">AI drafts only the outline first. Each module is generated when you reach it (about 20-60 seconds), which saves quota and lets it adapt.</p>`:noKey())
     +(U.err?`<p style="color:var(--danger)">${esc(U.err)}</p>`:U.msg&&!U.busy?`<p><b>${esc(U.msg)}</b></p>`:"")+(U.busy&&cs.length?`<p class="muted">⏳ ${esc(U.msg||"")}</p>`:""))
   +card(`<h3>AI model</h3>${modelPicker()}<p class="muted">Only used to create new paths, modules and free-practice material. Answer checks and corrections use the Judge model in Settings; roleplay and speaking replies use the model chosen there.</p>`);
-  return hero("AI Path",cs.length?"Your AI paths":"Create your first AI path","Tap a path to open its modules. Progress is saved separately for each path.")
-  +(cs.length?`<div class="btn-row" style="justify-content:space-between;align-items:center;margin-bottom:12px"><h3 style="margin:0">Your paths</h3>${btn(open?"✕ Close":"＋ New path",()=>{U.knew=!U.knew;render()},"btn-sm")}</div>`:"")
+  const skip=()=>{try{return event&&event.target&&event.target.closest&&event.target.closest("button")}catch(e){return 0}};
+  const topicCard=c=>{const nx=c.mods.findIndex(x=>!x.ready),on=cur&&cur.id===c.id;return `<div class="card card-click pcard" ${act(()=>{if(skip())return;S.pvb=S.pvb||{mode:S.mode,path:S.path};S.mode="ai";S.path=c.id;S.fm=0;save();go("jalur")})}><div class="btn-row"><b style="flex:1;min-width:0;overflow-wrap:anywhere">${esc(c.topic)}</b></div><p class="muted">${esc(prog(c))} · created ${c.created}</p><div class="btn-row">${on?'<span class="active-pill">✓ Active</span>':btn("Choose this topic",()=>{delete S.pvb;S.mode="ai";S.path=c.id;S.lastAI=c.id;save();render()},"btn-sm btn-primary")}${btn("Delete",()=>{uiConfirm("Delete this topic and its progress?",()=>{S.courses=S.courses.filter(x=>x.id!==c.id);c.mods.forEach(m=>{delete S.ps[m.id];Object.keys(S.mem).forEach(k=>{if(k.startsWith(m.id+":"))delete S.mem[k]})});if(S.path===c.id){S.path=S.courses[0]?S.courses[0].id:"b";S.lastAI=S.path}save();render()})},"btn-sm")}</div></div>`};
+  return hero("My Path",cs.length?"Your topics":"Create your first topic","Topics are grouped by level. Tap a topic to open its modules. Progress is saved separately for each topic.")
+  +(cs.length?`<div class="btn-row" style="justify-content:space-between;align-items:center;margin-bottom:12px"><h3 style="margin:0">Your topics</h3>${btn(open?"✕ Close":"＋ New topic",()=>{U.knew=!U.knew;render()},"btn-sm")}</div>`:"")
   +(open?panel:"")
-  +(()=>{const skip=()=>{try{return event&&event.target&&event.target.closest&&event.target.closest("button")}catch(e){return 0}};
-    return ""
-    +cs.map(c=>{const nx=c.mods.findIndex(x=>!x.ready),on=cur&&cur.id===c.id;return `<div class="card card-click pcard" ${act(()=>{if(skip())return;S.pvb=S.pvb||{mode:S.mode,path:S.path};S.mode="ai";S.path=c.id;S.fm=0;save();go("jalur")})}><div class="btn-row"><span class="badge badge-primary">${c.lv}</span><b style="flex:1;min-width:0;overflow-wrap:anywhere">${esc(c.topic)}</b></div><p class="muted">${esc(prog(c))} · created ${c.created}</p><div class="btn-row">${on?'<span class="active-pill">✓ Active</span>':btn("Choose this topic",()=>{delete S.pvb;S.mode="ai";S.path=c.id;S.lastAI=c.id;save();render()},"btn-sm btn-primary")}${btn("Delete",()=>{uiConfirm("Delete this AI path and its progress?",()=>{S.courses=S.courses.filter(x=>x.id!==c.id);c.mods.forEach(m=>{delete S.ps[m.id];Object.keys(S.mem).forEach(k=>{if(k.startsWith(m.id+":"))delete S.mem[k]})});if(S.path===c.id){S.path=S.courses[0]?S.courses[0].id:"b";S.lastAI=S.path}save();render()})},"btn-sm")}</div></div>`}).join("")})()
+  +(()=>{const g=U.lvo||{},byLv=LV.filter(l=>cs.some(c=>c.lv===l));return byLv.map(l=>{const list=cs.filter(c=>c.lv===l),op=g[l]!==false;return `<div class="lvh" ${act(()=>{U.lvo=U.lvo||{};U.lvo[l]=!op;render()})}><b>${l}</b><span class="muted">${list.length} topic${list.length>1?"s":""}</span><span class="mchev">${op?"▾":"▸"}</span></div>`+(op?list.map(topicCard).join(""):"")}).join("")})()
 }
 
 /* ---- wire into the app ---- */
@@ -3616,7 +3616,7 @@ function achList(){const bs=bestStreak(),tm=totalMin(),fx=fixedN(),dm=doneMods()
   const A=(ic,t,d,cur,goal,tone)=>({ic,t,d,cur,goal,tone});
   return[A("👣","First step","Study for at least 1 minute",tm,1,1),A("🔥","3-day streak","Study 3 days in a row",bs,3,2),A("🔥","7-day streak","A full week in a row",bs,7,2),A("🔥","30-day streak","A whole month of showing up",bs,30,2),
   A("⏱️","One hour","60 minutes in total",tm,60,3),A("⏳","Five hours","300 minutes in total",tm,300,3),A("🛠️","Fixer","Fix 10 mistakes",fx,10,4),A("🧹","Clean slate","Fix 30 mistakes",fx,30,4),
-  A("📗","Module done","Finish 1 module",dm,1,5),A("📚","Five modules","Finish 5 modules",dm,5,5),A("🧭","Halfway","Reach 50% of your path",pp,50,6),A("🤖","AI explorer","Create an AI path",cr,1,1),
+  A("📗","Module done","Finish 1 module",dm,1,5),A("📚","Five modules","Finish 5 modules",dm,5,5),A("🧭","Halfway","Reach 50% of your path",pp,50,6),A("🤖","AI explorer","Create a My Path topic",cr,1,1),
   A("✍️","Diary keeper","Save 3 writing entries",dr,3,2),A("🃏","Word collector","Save 20 vocab cards",cd,20,3)]}
 const achTile=a=>{const on=a.cur>=a.goal,p=Math.min(100,Math.round(a.cur/a.goal*100));return `<div class="tile t${a.tone} ${on?"":"locked"}"><div class="ico i${a.tone}">${a.ic}</div><b>${a.t}</b><span class="muted">${a.d}</span>${on?'<span class="stat-chip ok">UNLOCKED</span>':`<div class="mini"><i style="width:${p}%"></i></div><span class="stat-chip">${Math.min(a.cur,a.goal)} / ${a.goal}</span>`}</div>`};
 const nm=()=>String(S.uname||"").trim();
@@ -3739,8 +3739,8 @@ function sbTick(){const n=new Date(),d=document.getElementById("sbD"),t=document
 /* ---- Time Target tab, path bar, settings tabs ---- */
 VIEWS.target=()=>{U.ht="target";return VIEWS.home()};
 const pathBar=()=>{if(aiEmpty())return"";const c=curCourse(),on=U.mm==="pp",cs=S.courses||[];
-  const items=[["🗺️ Roadmap",()=>setMode("builtin"),S.mode!=="ai"]].concat(cs.map(x=>["✨ "+x.lv+" · "+x.topic,()=>setPath(x.id),S.mode==="ai"&&S.path===x.id]));
-  return `<div class="pbar"><button class="ppill" ${act(()=>{U.mm=on?null:"pp";render()})}><span class="pdot"></span><b>${c?(c.rm?"Roadmap · ":"AI Path · ")+esc(c.lv):"Roadmap"}</b>${c?`<span class="pt">${esc(c.topic)}</span>`:""}<i>Switch ▾</i></button>${on?`<div class="pmenu">${items.map(([l,f,cur])=>`<button class="${cur?"cur":""}" ${act(()=>{U.mm=null;f()})}>${esc(l)}${cur?" ✓":""}</button>`).join("")}<button class="mng" ${act(()=>{U.mm=null;go("kursus");U.mgr=1;render();scrollTo(0,0)})}>Manage AI paths…</button></div>`:""}</div>`};
+  const items=[["🗺️ Roadmap Path",()=>setMode("builtin"),S.mode!=="ai"]].concat(cs.map(x=>["✨ "+x.lv+" · "+x.topic,()=>setPath(x.id),S.mode==="ai"&&S.path===x.id]));
+  return `<div class="pbar"><button class="ppill" ${act(()=>{U.mm=on?null:"pp";render()})}><span class="pdot"></span><b>${c?(c.rm?"Roadmap Path · ":"My Path · ")+esc(c.lv):"Roadmap Path"}</b>${c?`<span class="pt">${esc(c.topic)}</span>`:""}<i>Switch ▾</i></button>${on?`<div class="pmenu">${items.map(([l,f,cur])=>`<button class="${cur?"cur":""}" ${act(()=>{U.mm=null;f()})}>${esc(l)}${cur?" ✓":""}</button>`).join("")}<button class="mng" ${act(()=>{U.mm=null;go("kursus");U.mgr=1;render();scrollTo(0,0)})}>Manage My Path…</button></div>`:""}</div>`};
 
 /* settings */
 const STABS=[["ai","AI & Profile"],["voice","Voice"],["data","Backup & App"]];
@@ -3816,6 +3816,9 @@ let fsT=0;document.addEventListener("click",()=>{if(typeof S!=="undefined"&&S&&S
 vv.addEventListener("resize",()=>{upd();const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&document.fullscreenElement)setTimeout(()=>a.scrollIntoView({block:"nearest",behavior:"smooth"}),120)});
 document.addEventListener("focusin",e=>{if(document.fullscreenElement&&/INPUT|TEXTAREA/.test(e.target.tagName))setTimeout(()=>{upd();e.target.scrollIntoView({block:"nearest",behavior:"smooth"})},350)})})();
 setTimeout(fsPaint,0);
+
+/* A0 is now Pre-A1 */
+(function(){let ch=false;const f=o=>{if(o&&o.lv==="A0"){o.lv="Pre-A1";ch=true}};(S.courses||[]).forEach(c=>{f(c);(c.mods||[]).forEach(f)});if(S.plv==="A0"){S.plv="Pre-A1";ch=true}if(ch)save()})();
 
 /* ---- timer bebas ---- */
 let left=(S.mins||15)*60,tick=null;
